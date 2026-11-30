@@ -1,5 +1,6 @@
 import phrasesData from '@/data/phrases.json'
 import type { Lang, Phrase, SignResult } from './types'
+import { speakNatural } from '../voice'
 
 export const phrases = phrasesData as Phrase[]
 
@@ -22,11 +23,7 @@ export async function startCamera(
 }
 
 export function speak(text: string, lang: Lang): void {
-  if (typeof window === 'undefined') return
-  const u = new SpeechSynthesisUtterance(text)
-  u.lang = lang === 'en' ? 'en-IN' : lang === 'hi' ? 'hi-IN' : 'bn-IN'
-  window.speechSynthesis.cancel()
-  window.speechSynthesis.speak(u)
+  speakNatural(text, lang)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
