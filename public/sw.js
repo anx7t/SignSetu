@@ -40,9 +40,10 @@ self.addEventListener('fetch', e => {
     return
   }
 
-  // Cache-First: ISL sign clips — cache on first play, serve offline after that
+  // Cache-First: ISL sign clips — full-file fetch so 206 range requests don't
+  // block caching (browsers refuse to cache 206 Partial Content via cache.put).
   if (url.pathname.startsWith('/clips/')) {
-    e.respondWith(cacheFirst(CLIPS_CACHE, request))
+    e.respondWith(clipsStrategy(request))
     return
   }
 
@@ -77,6 +78,48 @@ async function cacheFirst(cacheName, request) {
   } catch {
     return new Response('Offline', { status: 503, statusText: 'Service Unavailable' })
   }
+}
+
+// Video clips need special handling: browsers fetch video with Range headers
+// (response 206), which cache.put() refuses. Strategy:
+//   cache miss  → fetch full file (no Range) → cache the 200 → slice for caller
+//   cache hit   → slice the cached blob to satisfy any Range header (Safari requires this)
+async function clipsStrategy(request) {
+  const cache = await caches.open(CLIPS_CACHE)
+  const cacheKey = new Request(request.url)        // key without Range header
+  const cached = await cache.match(cacheKey)
+  if (cached) return serveRange(cached, request)
+
+  try {
+    const full = await fetch(request.url)          // fetch full file, no Range
+    if (full.ok) await cache.put(cacheKey, full.clone())
+    return serveRange(full, request)
+  } catch {
+    return new Response('Offline', { status: 503, statusText: 'Service Unavailable' })
+  }
+}
+
+// Slice a full (200) cached response to satisfy a Range request.
+// Required by Safari, which won't play video unless the server honours Range.
+async function serveRange(response, request) {
+  const range = request.headers.get('Range')
+  if (!range || response.status === 206) return response  // already partial or no range needed
+
+  const blob = await response.clone().blob()
+  const total = blob.size
+  const [, s, e] = range.match(/bytes=(\d+)-(\d*)/) ?? []
+  const start = parseInt(s, 10)
+  const end = e ? parseInt(e, 10) : total - 1
+
+  return new Response(blob.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': response.headers.get('Content-Type') ?? 'video/mp4',
+      'Content-Range': `bytes ${start}-${end}/${total}`,
+      'Content-Length': String(end - start + 1),
+      'Accept-Ranges': 'bytes',
+    },
+  })
 }
 
 async function networkFirst(cacheName, request) {
