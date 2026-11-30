@@ -97,9 +97,9 @@ export function Steps() {
 }
 
 const convo = [
-  { who: 'Patient', via: 'signs', text: 'I need to see a doctor' },
+  { who: 'Patient', via: 'signs', text: 'I need a doctor' },
   { who: 'Staff', via: 'says', text: 'Please show your ID card' },
-  { who: 'Patient', via: 'signs', text: 'I have a fever' },
+  { who: 'Patient', via: 'signs', text: 'I have fever' },
   { who: 'Staff', via: 'says', text: 'Please sit and wait' },
 ]
 
@@ -113,6 +113,9 @@ export function OpdStory() {
           <p className="mt-5 text-lg leading-relaxed text-muted">
             More than 50 lakh Indians live with a hearing disability (Census 2011), yet almost no OPD counter has an ISL interpreter.
             Symptoms get lost in gestures and scribbled notes.
+          </p>
+          <p className="mt-4 text-lg leading-relaxed text-muted">
+            SignSetu starts with the 20 sentences that matter most at registration: <strong className="text-navy">15 patient signs and 5 staff replies</strong>.
           </p>
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-navy/8 bg-white p-5">
@@ -194,9 +197,10 @@ export function Benefits() {
 }
 
 const langs = [
-  { code: 'EN', name: 'English', hello: 'Hello', line: 'Please sit and wait' },
-  { code: 'हि', name: 'हिन्दी', hello: 'नमस्ते', line: 'कृपया बैठकर इंतज़ार करें' },
-  { code: 'বা', name: 'বাংলা', hello: 'নমস্কার', line: 'অনুগ্রহ করে বসে অপেক্ষা করুন' },
+  // Copied verbatim from src/data/phrases.json (need_doctor, staff_sit_wait).
+  { code: 'EN', name: 'English', hello: 'I need a doctor', line: 'Please sit and wait' },
+  { code: 'हि', name: 'हिन्दी', hello: 'मुझे डॉक्टर चाहिए', line: 'कृपया बैठकर प्रतीक्षा करें' },
+  { code: 'বা', name: 'বাংলা', hello: 'আমার ডাক্তার দরকার', line: 'অনুগ্রহ করে বসুন এবং অপেক্ষা করুন' },
 ]
 
 export function Languages() {
@@ -213,8 +217,10 @@ export function Languages() {
                 <span className="grid size-11 place-items-center rounded-xl bg-navy text-base font-bold text-cream">{l.code}</span>
                 <span className="text-sm font-semibold text-muted">{l.name}</span>
               </div>
-              <p className="mt-8 text-4xl font-bold text-navy">{l.hello}</p>
-              <p className="mt-2 text-lg text-muted">{l.line}</p>
+              <p className="mt-7 text-xs font-bold uppercase tracking-wider text-teal">Patient signs, staff hears</p>
+              <p className="mt-1 text-[1.65rem] font-bold leading-tight text-navy">{l.hello}</p>
+              <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[#B8600F]">Staff says, patient sees</p>
+              <p className="mt-1 text-lg text-ink">{l.line}</p>
             </div>
           ))}
         </div>

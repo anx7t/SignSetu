@@ -1,13 +1,14 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Hand, Mic, Volume2, IdCard, Thermometer, Armchair, Stethoscope } from 'lucide-react'
+import { Hand, Mic, Volume2 } from 'lucide-react'
+import { phrases } from '@/lib/engine'
+import { phraseIcon } from '@/lib/phraseMeta'
 
-const script = [
-  { who: 'patient', text: 'I need to see a doctor', Icon: Stethoscope, conf: 96 },
-  { who: 'staff', text: 'Please show your ID card', Icon: IdCard },
-  { who: 'patient', text: 'I have a fever', Icon: Thermometer, conf: 93 },
-  { who: 'staff', text: 'Please sit and wait', Icon: Armchair },
-] as const
+// Real phrases from the engine, so the website never shows a sentence the app can't do.
+const script = [['need_doctor', 96], ['staff_show_id', 0], ['fever', 93], ['staff_sit_wait', 0]].flatMap(([id, conf]) => {
+  const p = phrases.find((x) => x.id === id)
+  return p ? [{ who: p.role, text: p.text.en, Icon: phraseIcon(p.id), conf }] : []
+})
 
 export function PhoneDemo() {
   const [i, setI] = useState(0)
