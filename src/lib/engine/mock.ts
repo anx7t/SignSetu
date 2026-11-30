@@ -1,7 +1,10 @@
 import phrasesData from '@/data/phrases.json'
 import type { Lang, Phrase, SignResult } from './types'
 
-export const phrases: Phrase[] = phrasesData
+export const phrases = phrasesData as Phrase[]
+
+// Camera mock only cycles patient phrases — staff phrases are voice→sign, not signs
+const patientPhrases = phrases.filter(p => p.role === 'patient')
 
 export async function startCamera(
   _video: HTMLVideoElement,
@@ -11,7 +14,7 @@ export async function startCamera(
   let i = 0
   const id = setInterval(() => {
     if (i % 3 === 2) { onResult(null); i++; return }
-    const p = phrases[i % phrases.length]
+    const p = patientPhrases[i % patientPhrases.length]
     onResult({ phraseId: p.id, text: p.text[lang], confidence: 0.85 + Math.random() * 0.14 })
     i++
   }, 2000)

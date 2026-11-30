@@ -2,7 +2,7 @@ import type { Lang, Phrase, SignResult } from './types'
 import { speak, listen } from './voice'
 import phrasesData from '@/data/phrases.json'
 
-export const phrases: Phrase[] = phrasesData
+export const phrases = phrasesData as Phrase[]
 
 export async function startCamera(
   video: HTMLVideoElement,
