@@ -1,0 +1,17 @@
+[
+  {"id":"fever","text":{"en":"I have fever","hi":"मुझे बुखार है","bn":"আমার জ্বর আছে"},"clip":"fever.mp4"},
+  {"id":"pain_here","text":{"en":"I have pain here","hi":"यहाँ दर्द है","bn":"এখানে ব্যথা আছে"},"clip":"pain_here.mp4"},
+  {"id":"headache","text":{"en":"I have headache","hi":"सिरदर्द है","bn":"মাথাব্যথা আছে"},"clip":"headache.mp4"},
+  {"id":"need_doctor","text":{"en":"I need a doctor","hi":"मुझे डॉक्टर चाहिए","bn":"আমার ডাক্তার দরকার"},"clip":"need_doctor.mp4"},
+  {"id":"need_water","text":{"en":"I need water","hi":"मुझे पानी चाहिए","bn":"আমার জল দরকার"},"clip":"need_water.mp4"},
+  {"id":"need_medicine","text":{"en":"I need medicine","hi":"मुझे दवा चाहिए","bn":"আমার ওষুধ দরকার"},"clip":"need_medicine.mp4"},
+  {"id":"feel_dizzy","text":{"en":"I feel dizzy","hi":"चक्कर आ रहा है","bn":"মাথা ঘুরছে"},"clip":"feel_dizzy.mp4"},
+  {"id":"need_help","text":{"en":"I need help","hi":"मुझे मदद चाहिए","bn":"আমার সাহায্য দরকার"},"clip":"need_help.mp4"},
+  {"id":"appointment","text":{"en":"I have an appointment","hi":"मेरा अपॉइंटमेंट है","bn":"আমার অ্যাপয়েন্টমেন্ট আছে"},"clip":"appointment.mp4"},
+  {"id":"please_repeat","text":{"en":"Please repeat","hi":"कृपया दोहराएं","bn":"আবার বলুন"},"clip":"please_repeat.mp4"},
+  {"id":"write_it_down","text":{"en":"Please write it down","hi":"कृपया लिख दें","bn":"লিখে দিন"},"clip":"write_it_down.mp4"},
+  {"id":"thank_you","text":{"en":"Thank you","hi":"धन्यवाद","bn":"ধন্যবাদ"},"clip":"thank_you.mp4"},
+  {"id":"yes","text":{"en":"Yes","hi":"हाँ","bn":"হ্যাঁ"},"clip":"yes.mp4"},
+  {"id":"no","text":{"en":"No","hi":"नहीं","bn":"না"},"clip":"no.mp4"},
+  {"id":"where_counter","text":{"en":"Where is the counter?","hi":"काउंटर कहाँ है?","bn":"কাউন্টার কোথায়?"},"clip":"where_counter.mp4"}
+]

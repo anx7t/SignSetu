@@ -1,0 +1,34 @@
+import phrasesData from '@/data/phrases.json'
+import type { Lang, Phrase, SignResult } from './types'
+
+export const phrases: Phrase[] = phrasesData
+
+export async function startCamera(
+  _video: HTMLVideoElement,
+  lang: Lang,
+  onResult: (r: SignResult | null) => void,
+): Promise<() => void> {
+  let i = 0
+  const id = setInterval(() => {
+    if (i % 3 === 2) { onResult(null); i++; return }
+    const p = phrases[i % phrases.length]
+    onResult({ phraseId: p.id, text: p.text[lang], confidence: 0.85 + Math.random() * 0.14 })
+    i++
+  }, 2000)
+  return () => clearInterval(id)
+}
+
+export function speak(text: string, lang: Lang): void {
+  if (typeof window === 'undefined') return
+  const u = new SpeechSynthesisUtterance(text)
+  u.lang = lang === 'en' ? 'en-IN' : lang === 'hi' ? 'hi-IN' : 'bn-IN'
+  window.speechSynthesis.cancel()
+  window.speechSynthesis.speak(u)
+}
+
+export function listen(
+  _lang: Lang,
+  _onPhrase: (p: Phrase | null, heard: string) => void,
+): () => void {
+  return () => {}
+}
