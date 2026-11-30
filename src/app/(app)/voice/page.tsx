@@ -61,7 +61,7 @@ export default function Voice() {
           <div key={result.phrase.id + result.heard} className="animate-rise">
             <p className="text-xs font-bold uppercase tracking-wider text-[#B8600F]">Staff said</p>
             {result.heard && <p className="mt-1 text-lg text-muted">“{result.heard}”</p>}
-            <div className="mt-4"><SignCard key={result.phrase.id} phrase={result.phrase} lang={lang} /></div>
+            <div className="mt-4"><SignCard key={result.phrase.id} phrase={result.phrase} lang={lang} media="aspect-[4/3]" /></div>
           </div>
         ) : result ? (
           <div className="animate-rise">
@@ -78,9 +78,9 @@ export default function Voice() {
         ) : (
           <div className="animate-rise">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-saffron">Staff speaks</p>
-            <h1 className="mt-2 text-[2rem] font-extrabold leading-tight tracking-tight text-navy">Tap the mic and talk to the patient.</h1>
-            <p className="mt-3 text-lg text-muted">They will see your words as text and as a sign.</p>
-            <p className="mt-8 font-semibold text-navy">Or tap a quick reply:</p>
+            <h1 className="mt-2 text-[1.75rem] font-extrabold leading-tight tracking-tight text-navy">Tap the mic and speak.</h1>
+            <p className="mt-2 text-lg text-muted">The patient sees your words as text and as a sign.</p>
+            <p className="mt-6 font-semibold text-navy">Or tap a quick reply:</p>
             <QuickPicks lang={lang} onPick={show} />
           </div>
         )}
@@ -111,7 +111,7 @@ function QuickPicks({ lang, onPick }: { lang: Lang; onPick: (id: string) => void
   return (
     <div className="mt-3 grid grid-cols-2 gap-3">
       {quick.map((p) => (
-        <button key={p.id} onClick={() => onPick(p.id)} className="rounded-2xl bg-white p-4 text-left text-[17px] font-semibold leading-snug text-navy shadow-soft active:scale-[0.98]">
+        <button key={p.id} onClick={() => onPick(p.id)} className="min-h-16 rounded-2xl bg-white px-4 py-3 text-left text-base font-semibold leading-snug text-navy shadow-soft active:scale-[0.98]">
           {p.text[lang]}
         </button>
       ))}

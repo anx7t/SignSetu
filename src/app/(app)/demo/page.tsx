@@ -6,6 +6,7 @@ import { phrases, speak, type Phrase } from '@/lib/engine'
 import { useSession } from '@/lib/session'
 import { phraseIcon } from '@/lib/phraseMeta'
 import { SignCard } from '@/components/app/SignCard'
+import { useWakeLock } from '@/lib/useWakeLock'
 
 // Scripted OPD conversation for when the camera or mic fails on stage. Turns whose phrase id
 // is missing from the engine are skipped, so this survives the real engine renaming phrases.
@@ -24,6 +25,7 @@ const turns: Turn[] = SCRIPT.flatMap(([who, id]) => {
 
 export default function Demo() {
   const [{ lang }] = useSession()
+  useWakeLock()
   const [step, setStep] = useState(0)
   const [phase, setPhase] = useState<'detect' | 'show'>('detect')
   const [playing, setPlaying] = useState(true)

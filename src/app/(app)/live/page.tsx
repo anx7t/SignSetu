@@ -6,6 +6,7 @@ import { startCamera, speak, type SignResult } from '@/lib/engine'
 import { useSession } from '@/lib/session'
 import { phraseIcon, settingLabel, urgent } from '@/lib/phraseMeta'
 import { StateScreen } from '@/components/app/StateScreen'
+import { useWakeLock } from '@/lib/useWakeLock'
 
 const MIN_CONFIDENCE = 0.7 // below this we ask the patient to sign again instead of speaking a guess
 const REPEAT_MS = 4000 // the same sign held still is spoken once, not every frame
@@ -15,6 +16,7 @@ type Signal = 'none' | 'hand' | 'unsure'
 
 export default function Live() {
   const [{ setting, lang }, , ready] = useSession()
+  useWakeLock()
   const video = useRef<HTMLVideoElement>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [signal, setSignal] = useState<Signal>('none')
@@ -148,7 +150,7 @@ export default function Live() {
           {earlier.length > 0 && (
             <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
               {earlier.map((r, i) => (
-                <button key={i} onClick={() => speak(r.text, lang)} className="shrink-0 rounded-full border border-navy/10 bg-white px-3.5 py-2 text-sm font-medium text-ink">
+                <button key={i} onClick={() => speak(r.text, lang)} className="flex h-11 shrink-0 items-center rounded-full border border-navy/10 bg-white px-4 text-[15px] font-medium text-ink active:bg-sand">
                   {r.text}
                 </button>
               ))}
