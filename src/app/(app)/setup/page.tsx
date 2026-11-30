@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, Hospital, Landmark, Building2, Check, Volume2, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Hospital, Landmark, Building2, Check, Volume2, TriangleAlert, PlayCircle } from 'lucide-react'
 import { useHasVoice } from '@/lib/voice'
 import { phrases, speak, type Lang } from '@/lib/engine'
 import { useSession, type Setting } from '@/lib/session'
@@ -104,6 +104,10 @@ export default function Setup() {
             <p>This phone has no {langs.find((l) => l.id === lang)?.name} voice. Text still shows on screen. To add one: Settings → Text-to-speech → install the language.</p>
           </div>
         )}
+
+        <Link href="/demo" className="mt-6 flex items-center justify-center gap-2 py-3 font-semibold text-navy">
+          <PlayCircle className="size-5" /> No camera? Watch a 30-second demo
+        </Link>
       </main>
 
       <div className="fixed inset-x-0 bottom-0 bg-gradient-to-t from-cream via-cream to-cream/0 pt-8">

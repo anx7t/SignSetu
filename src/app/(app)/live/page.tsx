@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Volume2, VolumeX, Mic, Hand, CameraOff, RotateCcw, Lock, Settings2 } from 'lucide-react'
+import { ArrowLeft, Volume2, VolumeX, Mic, Hand, CameraOff, RotateCcw, Lock, Settings2, PlayCircle } from 'lucide-react'
 import { startCamera, speak, type SignResult } from '@/lib/engine'
 import { useSession } from '@/lib/session'
 import { phraseIcon, settingLabel, urgent } from '@/lib/phraseMeta'
@@ -56,22 +56,23 @@ export default function Live() {
 
   const retry = () => setAttempt((n) => n + 1)
   const setupLink = <Link href="/setup" className="flex h-14 items-center justify-center gap-2 rounded-full font-semibold text-navy"><Settings2 className="size-5" /> Change setup</Link>
+  const demoLink = <Link href="/demo" className="flex h-16 items-center justify-center gap-2.5 rounded-full bg-navy text-lg font-bold text-cream"><PlayCircle className="size-6" /> Play demo instead</Link>
   const retryBtn = <button onClick={retry} className="flex h-16 items-center justify-center gap-2.5 rounded-full bg-saffron text-lg font-bold text-navy"><RotateCcw className="size-5" /> Try again</button>
 
   if (status === 'denied') return (
     <StateScreen Icon={CameraOff} title="Camera is blocked" body="SignSetu needs the camera to read signs. Nothing is recorded or uploaded."
       steps={['Tap the lock icon next to the web address', 'Set Camera to Allow', 'Come back and tap Try again']}>
-      {retryBtn}{setupLink}
+      {retryBtn}{demoLink}{setupLink}
     </StateScreen>
   )
   if (status === 'nocamera') return (
     <StateScreen Icon={CameraOff} title="No camera found" body="We couldn't start a camera on this device. Close other apps using the camera, then try again.">
-      {retryBtn}{setupLink}
+      {retryBtn}{demoLink}{setupLink}
     </StateScreen>
   )
   if (status === 'insecure') return (
     <StateScreen Icon={Lock} title="Open with https" body="Phones only allow the camera on secure pages. Open SignSetu from its https link, or from localhost on this device.">
-      {setupLink}
+      {demoLink}{setupLink}
     </StateScreen>
   )
 

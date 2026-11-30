@@ -6,7 +6,7 @@ import { phraseIcon, urgent } from '@/lib/phraseMeta'
 
 // Shows the sign clip for a phrase; falls back to a picture card when the clip is missing or fails.
 // Give it key={phrase.id} so the fallback resets per phrase.
-export function SignCard({ phrase, lang, compact = false }: { phrase: Phrase; lang: Lang; compact?: boolean }) {
+export function SignCard({ phrase, lang, compact = false, media }: { phrase: Phrase; lang: Lang; compact?: boolean; media?: string }) {
   const [clipOk, setClipOk] = useState(Boolean(phrase.clip))
   const [replay, setReplay] = useState(0)
   const Icon = phraseIcon(phrase.id)
@@ -14,7 +14,7 @@ export function SignCard({ phrase, lang, compact = false }: { phrase: Phrase; la
 
   return (
     <div className="overflow-hidden rounded-[1.75rem] bg-white shadow-soft">
-      <div className={`relative grid place-items-center ${compact ? 'aspect-[4/3]' : 'aspect-square'} ${red ? 'bg-[#C2410C]/10' : 'bg-teal/10'}`}>
+      <div className={`relative grid place-items-center ${media ?? (compact ? 'aspect-[4/3]' : 'aspect-square')} ${red ? 'bg-[#C2410C]/10' : 'bg-teal/10'}`}>
         {clipOk ? (
           <>
             <video key={replay} src={phrase.clip} autoPlay muted playsInline loop onError={() => setClipOk(false)} className="size-full object-cover" />
