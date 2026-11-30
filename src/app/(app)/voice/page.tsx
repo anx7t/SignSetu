@@ -7,10 +7,11 @@ import { useSession } from '@/lib/session'
 import { settingLabel } from '@/lib/phraseMeta'
 import { SignCard } from '@/components/app/SignCard'
 
-type Heard = { phrase: Phrase | null; heard: string }
+type Heard = { phrase: Phrase | null; heard: string; why?: 'silent' | 'unsupported' }
+const LISTEN_MS = 10000 // give up and offer quick replies if nothing is heard
 
 // Common staff replies, offered as one-tap fallbacks when speech isn't matched.
-const quick = ['sit_wait', 'show_id', 'write_down', 'thank_you']
+const quick = ['yes', 'no', 'please_repeat', 'write_it_down']
   .map((id) => phrases.find((p) => p.id === id))
   .filter((p): p is Phrase => Boolean(p))
 
@@ -19,14 +20,19 @@ export default function Voice() {
   const [listening, setListening] = useState(false)
   const [result, setResult] = useState<Heard | null>(null)
   const stopRef = useRef<(() => void) | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  const stop = () => { stopRef.current?.(); stopRef.current = null; setListening(false) }
-  useEffect(() => () => stopRef.current?.(), [])
+  const stop = () => { clearTimeout(timer.current); stopRef.current?.(); stopRef.current = null; setListening(false) }
+  useEffect(() => () => { clearTimeout(timer.current); stopRef.current?.() }, [])
 
   const toggle = () => {
     if (listening) return stop()
+    if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+      return setResult({ phrase: null, heard: '', why: 'unsupported' })
+    }
     setListening(true)
     stopRef.current = listen(lang, (phrase, heard) => { setResult({ phrase, heard }); stop() })
+    timer.current = setTimeout(() => { stop(); setResult({ phrase: null, heard: '', why: 'silent' }) }, LISTEN_MS)
   }
   const show = (id: string) => { stop(); const p = phrases.find((x) => x.id === id); if (p) setResult({ phrase: p, heard: '' }) }
 
@@ -62,8 +68,12 @@ export default function Voice() {
         ) : result ? (
           <div className="animate-rise">
             <span className="grid size-16 place-items-center rounded-2xl bg-saffron/15 text-[#B8600F]"><MessageCircleQuestion className="size-8" /></span>
-            <h1 className="mt-5 text-[1.75rem] font-extrabold leading-tight tracking-tight text-navy">No matching sign yet</h1>
+            <h1 className="mt-5 text-[1.75rem] font-extrabold leading-tight tracking-tight text-navy">
+              {result.why === 'unsupported' ? 'Voice needs Chrome or Edge' : result.why === 'silent' ? 'Didn’t hear anything' : 'No matching sign yet'}
+            </h1>
             {result.heard && <p className="mt-2 text-lg text-muted">Heard: “{result.heard}”</p>}
+            {result.why === 'silent' && <p className="mt-2 text-lg text-muted">Check the mic is allowed, then tap it and speak closer to the phone.</p>}
+            {result.why === 'unsupported' && <p className="mt-2 text-lg text-muted">This browser can’t listen. Open SignSetu in Chrome, or tap a reply below.</p>}
             <p className="mt-6 font-semibold text-navy">Show one of these instead:</p>
             <QuickPicks lang={lang} onPick={show} />
           </div>

@@ -10,8 +10,8 @@ import { SignCard } from '@/components/app/SignCard'
 // Scripted OPD conversation for when the camera or mic fails on stage. Turns whose phrase id
 // is missing from the engine are skipped, so this survives the real engine renaming phrases.
 const SCRIPT: [who: 'patient' | 'staff', id: string][] = [
-  ['patient', 'hello'], ['patient', 'need_doctor'], ['staff', 'show_id'],
-  ['patient', 'fever'], ['staff', 'sit_wait'], ['patient', 'thank_you'],
+  ['patient', 'appointment'], ['staff', 'yes'], ['patient', 'fever'],
+  ['patient', 'feel_dizzy'], ['staff', 'write_it_down'], ['patient', 'thank_you'],
 ]
 const DETECT_MS = 1500 // "reading sign…" / "staff speaking…"
 const SHOW_MS = 3800 // result on screen, spoken aloud

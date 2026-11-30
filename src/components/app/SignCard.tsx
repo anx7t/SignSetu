@@ -8,6 +8,8 @@ import { phraseIcon, urgent } from '@/lib/phraseMeta'
 // Give it key={phrase.id} so the fallback resets per phrase.
 export function SignCard({ phrase, lang, compact = false, media }: { phrase: Phrase; lang: Lang; compact?: boolean; media?: string }) {
   const [clipOk, setClipOk] = useState(Boolean(phrase.clip))
+  // Engine gives a bare file name ("fever.mp4") that lives in /public/clips/.
+  const src = /^(\/|https?:)/.test(phrase.clip) ? phrase.clip : `/clips/${phrase.clip}`
   const [replay, setReplay] = useState(0)
   const Icon = phraseIcon(phrase.id)
   const red = urgent(phrase.id)
@@ -17,7 +19,7 @@ export function SignCard({ phrase, lang, compact = false, media }: { phrase: Phr
       <div className={`relative grid place-items-center ${media ?? (compact ? 'aspect-[4/3]' : 'aspect-square')} ${red ? 'bg-[#C2410C]/10' : 'bg-teal/10'}`}>
         {clipOk ? (
           <>
-            <video key={replay} src={phrase.clip} autoPlay muted playsInline loop onError={() => setClipOk(false)} className="size-full object-cover" />
+            <video key={replay} src={src} autoPlay muted playsInline loop onError={() => setClipOk(false)} className="size-full object-cover" />
             <button onClick={() => setReplay((n) => n + 1)} aria-label="Replay sign"
               className="absolute bottom-3 right-3 grid size-11 place-items-center rounded-full bg-white/90 text-navy shadow-soft">
               <RotateCcw className="size-5" />
