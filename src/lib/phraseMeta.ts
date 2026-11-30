@@ -10,6 +10,12 @@ const icons: Record<string, LucideIcon> = {
   sit_wait: Armchair, show_id: IdCard, thank_you: HeartHandshake,
 }
 
-export const phraseIcon = (id: string): LucideIcon => icons[id] ?? MessageSquare
+// Who usually says it at the counter (for library filters). Anything not listed counts as "both".
+export type Who = 'patient' | 'staff' | 'both'
+const staff = ['sit_wait', 'show_id']
+const both = ['hello', 'thank_you', 'write_down']
+export const phraseWho = (id: string): Who => (staff.includes(id) ? 'staff' : both.includes(id) ? 'both' : 'patient')
+
+export const phraseIcon =(id: string): LucideIcon => icons[id] ?? MessageSquare
 export const urgent = (id: string) => id === 'emergency'
 export const settingLabel = { opd: 'Hospital OPD', bank: 'Bank branch', govt: 'Govt office' } as const

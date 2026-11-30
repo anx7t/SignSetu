@@ -1,6 +1,7 @@
 // PLACEHOLDER mock engine (Sayan) so UI work can start before Ankit's repo lands.
 // Ankit's src/lib/engine replaces this whole folder. UI must only import from '@/lib/engine'.
 import type { Lang, Phrase, SignResult } from './types'
+import { speakNatural } from '@/lib/voice'
 export type { Lang, Phrase, SignResult }
 
 const p = (id: string, en: string, hi: string, bn: string): Phrase => ({
@@ -39,14 +40,8 @@ export async function startCamera(video: HTMLVideoElement, lang: Lang, onResult:
   return () => { clearInterval(t); stream.getTracks().forEach((tr) => tr.stop()) }
 }
 
-const voices: Record<Lang, string> = { en: 'en-IN', hi: 'hi-IN', bn: 'bn-IN' }
-
 export function speak(text: string, lang: Lang) {
-  if (typeof speechSynthesis === 'undefined') return
-  speechSynthesis.cancel()
-  const u = new SpeechSynthesisUtterance(text)
-  u.lang = voices[lang]
-  speechSynthesis.speak(u)
+  speakNatural(text, lang)
 }
 
 export function listen(lang: Lang, onPhrase: (p: Phrase | null, heard: string) => void) {
