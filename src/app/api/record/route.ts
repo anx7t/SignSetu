@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { mkdir, readdir, readFile, writeFile } from 'fs/promises'
 import path from 'path'
+import { meanPoseVector } from '@/lib/engine/normalise'
 
 const SAMPLES_DIR = path.join(process.cwd(), 'src/data/samples')
+const TRAINING_PATH = path.join(process.cwd(), 'src/data/training.json')
 
 function devGuard() {
   return process.env.NODE_ENV !== 'development'
@@ -67,5 +69,31 @@ export async function POST(req: NextRequest) {
   existing.samples.push(frames)
   await writeFile(filePath, JSON.stringify(existing))
 
+  // Regenerate training.json from all samples
+  await rebuildTraining()
+
   return NextResponse.json({ count: existing.samples.length })
+}
+
+// Reads all per-phrase sample files, computes a mean-pose vector per sample,
+// writes the flat entry list to training.json for the client-side classifier.
+async function rebuildTraining() {
+  type SampleFile = { phraseId: string; samples: { x: number; y: number; z: number }[][][] }
+  let files: string[] = []
+  try { files = await readdir(SAMPLES_DIR) } catch { return }
+
+  const entries: { phraseId: string; vector: number[] }[] = []
+  for (const f of files) {
+    if (!f.endsWith('.json')) continue
+    try {
+      const { phraseId, samples } = JSON.parse(
+        await readFile(path.join(SAMPLES_DIR, f), 'utf8')
+      ) as SampleFile
+      for (const frames of samples) {
+        if (frames.length) entries.push({ phraseId, vector: meanPoseVector(frames) })
+      }
+    } catch { /* skip */ }
+  }
+
+  await writeFile(TRAINING_PATH, JSON.stringify({ entries }))
 }

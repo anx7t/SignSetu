@@ -9,10 +9,11 @@ export async function startCamera(
   lang: Lang,
   onResult: (r: SignResult | null) => void,
 ): Promise<() => void> {
-  const [{ startCameraStream }, { classify }] = await Promise.all([
+  const [{ startCameraStream }, { createClassifier }] = await Promise.all([
     import('./camera'),
     import('./recognizer'),
   ])
+  const classify = createClassifier()
   return startCameraStream(video, (frame) => {
     onResult(frame ? classify(frame, lang) : null)
   })
