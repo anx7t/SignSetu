@@ -1,8 +1,8 @@
 import * as mock from './mock'
 import * as real from './real'
-import type { Lang, Phrase, SignResult } from './types'
+import type { Lang, Phrase, PhraseRole, SignResult } from './types'
 
-export type { Lang, Phrase, SignResult }
+export type { Lang, Phrase, PhraseRole, SignResult }
 
 const eng = process.env.NEXT_PUBLIC_MOCK === '1' ? mock : real
 
