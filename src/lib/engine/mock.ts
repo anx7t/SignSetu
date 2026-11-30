@@ -29,9 +29,7 @@ export function speak(text: string, lang: Lang): void {
   window.speechSynthesis.speak(u)
 }
 
-export function listen(
-  _lang: Lang,
-  _onPhrase: (p: Phrase | null, heard: string) => void,
-): () => void {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function listen(_lang: Lang, _onPhrase: (p: Phrase | null, heard: string) => void): () => void {
   return () => {}
 }
