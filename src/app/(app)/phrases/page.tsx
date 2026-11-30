@@ -2,21 +2,21 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ChevronRight, Volume2, X } from 'lucide-react'
-import { phrases, speak, type Phrase } from '@/lib/engine'
+import { phrases, speak, type Phrase, type PhraseRole } from '@/lib/engine'
 import { useSession } from '@/lib/session'
-import { phraseIcon, phraseWho, urgent, type Who } from '@/lib/phraseMeta'
+import { phraseIcon, urgent } from '@/lib/phraseMeta'
 import { SignCard } from '@/components/app/SignCard'
 
-const filters: { id: 'all' | Who; label: string }[] = [
+const filters: { id: 'all' | PhraseRole; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'patient', label: 'Patient says' }, { id: 'staff', label: 'Staff says' },
 ]
 
 export default function Phrases() {
   const router = useRouter()
   const [{ lang }] = useSession()
-  const [filter, setFilter] = useState<'all' | Who>('all')
+  const [filter, setFilter] = useState<'all' | PhraseRole>('all')
   const [open, setOpen] = useState<Phrase | null>(null)
-  const list = phrases.filter((p) => filter === 'all' || phraseWho(p.id) === filter || phraseWho(p.id) === 'both')
+  const list = phrases.filter((p) => filter === 'all' || p.role === filter)
 
   useEffect(() => {
     if (!open) return
@@ -55,7 +55,7 @@ export default function Phrases() {
             return (
               <li key={p.id}>
                 <button onClick={() => setOpen(p)} className="flex w-full items-center gap-4 rounded-3xl bg-white p-3 pr-4 text-left shadow-soft active:scale-[0.99]">
-                  <span className={`grid size-14 shrink-0 place-items-center rounded-2xl ${red ? 'bg-[#C2410C] text-white' : phraseWho(p.id) === 'staff' ? 'bg-saffron/15 text-[#B8600F]' : 'bg-teal/10 text-teal'}`}>
+                  <span className={`grid size-14 shrink-0 place-items-center rounded-2xl ${red ? 'bg-[#C2410C] text-white' : p.role === 'staff' ? 'bg-saffron/15 text-[#B8600F]' : 'bg-teal/10 text-teal'}`}>
                     <Icon className="size-7" />
                   </span>
                   <span className="min-w-0 flex-1">

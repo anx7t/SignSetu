@@ -11,9 +11,7 @@ type Heard = { phrase: Phrase | null; heard: string; why?: 'silent' | 'unsupport
 const LISTEN_MS = 10000 // give up and offer quick replies if nothing is heard
 
 // Common staff replies, offered as one-tap fallbacks when speech isn't matched.
-const quick = ['yes', 'no', 'please_repeat', 'write_it_down']
-  .map((id) => phrases.find((p) => p.id === id))
-  .filter((p): p is Phrase => Boolean(p))
+const quick = phrases.filter((p) => p.role === 'staff').slice(0, 4)
 
 export default function Voice() {
   const [{ setting, lang }] = useSession()
