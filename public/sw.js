@@ -1,7 +1,8 @@
 // SignSetu service worker — bump CACHE_VER on each deploy to bust stale assets
-const CACHE_VER = 'v1'
+const CACHE_VER = 'v2'
 const STATIC_CACHE = `signsetu-static-${CACHE_VER}`
 const MP_CACHE = `signsetu-mediapipe-${CACHE_VER}`
+const CLIPS_CACHE = `signsetu-clips-${CACHE_VER}`
 
 // Cross-origin hosts that serve MediaPipe model + WASM — cache aggressively
 const MP_HOSTS = ['storage.googleapis.com', 'cdn.jsdelivr.net']
@@ -17,7 +18,7 @@ self.addEventListener('activate', e => {
     caches.keys()
       .then(keys => Promise.all(
         keys
-          .filter(k => k !== STATIC_CACHE && k !== MP_CACHE)
+          .filter(k => k !== STATIC_CACHE && k !== MP_CACHE && k !== CLIPS_CACHE)
           .map(k => caches.delete(k))
       ))
       .then(() => self.clients.claim())
@@ -36,6 +37,12 @@ self.addEventListener('fetch', e => {
   // Cache-First: MediaPipe model (.task) + WASM — large versioned files
   if (MP_HOSTS.some(h => url.hostname === h)) {
     e.respondWith(cacheFirst(MP_CACHE, request))
+    return
+  }
+
+  // Cache-First: ISL sign clips — cache on first play, serve offline after that
+  if (url.pathname.startsWith('/clips/')) {
+    e.respondWith(cacheFirst(CLIPS_CACHE, request))
     return
   }
 
