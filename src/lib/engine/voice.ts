@@ -1,12 +1,9 @@
 import type { Lang, Phrase } from './types'
 import phrasesData from '@/data/phrases.json'
+import { speakNatural } from '../voice'
 
 export function speak(text: string, lang: Lang): void {
-  if (typeof window === 'undefined') return
-  const u = new SpeechSynthesisUtterance(text)
-  u.lang = lang === 'en' ? 'en-IN' : lang === 'hi' ? 'hi-IN' : 'bn-IN'
-  window.speechSynthesis.cancel()
-  window.speechSynthesis.speak(u)
+  speakNatural(text, lang)
 }
 
 const LANG_CODE: Record<Lang, string> = { en: 'en-IN', hi: 'hi-IN', bn: 'bn-IN' }
