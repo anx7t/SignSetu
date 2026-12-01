@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import phrases from '@/data/phrases.json'
+
+type NormalizedLandmark = { x: number; y: number; z: number; visibility?: number }
 
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
 const MODEL =
