@@ -13,6 +13,7 @@ npm run dev
 ## Structure
 
 - `src/app/page.tsx`: landing page
-- `src/app/(app)/setup`: choose setting + language (live, voice and phrases screens are next)
+- `src/app/(app)/setup`: choose setting + language
 - `src/components/`: UI (Sayan)
-- `src/lib/engine/`: camera, recognition, voice (Ankit). **The current folder is a placeholder mock that follows the shared contract.** Replace it with the real engine; the UI only imports from `@/lib/engine`.
+- `src/lib/engine/`: camera, recognition, voice (Ankit) — UI only imports from `@/lib/engine`
+- `src/data/phrases.json`: 15 OPD phrases with en/hi/bn text
