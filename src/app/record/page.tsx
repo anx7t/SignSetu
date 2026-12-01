@@ -1,9 +1,5 @@
-'use client'
-
-import dynamic from 'next/dynamic'
-
-const RecordClient = dynamic(() => import('./RecordClient'), { ssr: false })
+import RecordWrapper from './RecordWrapper'
 
 export default function RecordPage() {
-  return <RecordClient />
+  return <RecordWrapper />
 }
