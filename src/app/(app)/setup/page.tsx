@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, Hospital, Landmark, Building2, Check, Volume2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Hospital, Landmark, Building2, Check, Volume2, TriangleAlert, PlayCircle } from 'lucide-react'
+import { useHasVoice } from '@/lib/voice'
 import { phrases, speak, type Lang } from '@/lib/engine'
 import { useSession, type Setting } from '@/lib/session'
 import { LogoMark } from '@/components/brand/Logo'
@@ -19,6 +20,7 @@ const langs: { id: Lang; glyph: string; name: string }[] = [
 
 export default function Setup() {
   const [{ setting, lang }, update] = useSession()
+  const voiceOk = useHasVoice(lang)
   const sample = phrases.find((p) => p.id === 'need_doctor') ?? phrases[0]
 
   return (
@@ -95,6 +97,17 @@ export default function Setup() {
             <Volume2 className="size-6" />
           </button>
         </div>
+
+        {!voiceOk && (
+          <div className="animate-rise mt-3 flex gap-3 rounded-3xl bg-saffron/15 p-4 text-[15px] text-ink">
+            <TriangleAlert className="mt-0.5 size-5 shrink-0 text-[#B8600F]" />
+            <p>This phone has no {langs.find((l) => l.id === lang)?.name} voice. Text still shows on screen. To add one: Settings → Text-to-speech → install the language.</p>
+          </div>
+        )}
+
+        <Link href="/demo" className="mt-6 flex items-center justify-center gap-2 py-3 font-semibold text-navy">
+          <PlayCircle className="size-5" /> No camera? Watch a 30-second demo
+        </Link>
       </main>
 
       <div className="fixed inset-x-0 bottom-0 bg-gradient-to-t from-cream via-cream to-cream/0 pt-8">
