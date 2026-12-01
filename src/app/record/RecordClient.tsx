@@ -1,9 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { NormalizedLandmark, HandLandmarker, DrawingUtils } from '@mediapipe/tasks-vision'
 import phrases from '@/data/phrases.json'
-
-type NormalizedLandmark = { x: number; y: number; z: number; visibility?: number }
 
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
 const MODEL =
@@ -30,8 +29,8 @@ export default function RecordClient() {
   const countsRef = useRef<Record<string, number>>({})
 
   const ls = useRef({
-    hl:          null as any,
-    draw:        null as any,
+    hl:          null as HandLandmarker | null,
+    draw:        null as DrawingUtils | null,
     raf:         0,
     phraseId:    phrases[0].id,
     recording:   false,
