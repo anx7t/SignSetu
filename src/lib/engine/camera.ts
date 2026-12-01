@@ -4,7 +4,10 @@ import {
   type NormalizedLandmark,
 } from '@mediapipe/tasks-vision'
 
-export type LandmarkFrame = NormalizedLandmark[][]
+export type LandmarkFrame = {
+  landmarks: NormalizedLandmark[][]
+  handedness: string[]   // parallel to landmarks: "Left" | "Right" per detected hand
+}
 
 const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
 const MODEL_URL =
@@ -18,7 +21,7 @@ async function getHandLandmarker(): Promise<HandLandmarker> {
   hl = await HandLandmarker.createFromOptions(vision, {
     baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
     runningMode: 'VIDEO',
-    numHands: 1,
+    numHands: 2,
   })
   return hl
 }
@@ -45,7 +48,14 @@ export async function startCameraStream(
     if (!alive) return
     if (video.readyState < 2) { requestAnimationFrame(loop); return }
     const result = landmarker.detectForVideo(video, performance.now())
-    onFrame(result.landmarks.length > 0 ? result.landmarks : null)
+    if (result.landmarks.length > 0) {
+      onFrame({
+        landmarks: result.landmarks,
+        handedness: result.handedness.map(h => h[0].categoryName),
+      })
+    } else {
+      onFrame(null)
+    }
     requestAnimationFrame(loop)
   })()
 
