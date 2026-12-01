@@ -7,35 +7,52 @@ import phrases from '@/data/phrases.json'
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
 const MODEL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
-const CAPTURE_MS = 2000
-const MIN_FRAMES = 5
-const TARGET = 20
+const CAPTURE_MS  = 2000
+const MIN_FRAMES  = 5
+const TARGET      = 20
+const STABLE_BUF  = 20   // frames of wrist history
+const STABLE_VAR  = 4e-5 // variance threshold (normalized coords)
+const AUTO_DELAY  = 1200 // ms hand must be steady before auto-fire
 
 type Lm = { x: number; y: number; z: number }
 
+function variance(arr: number[]): number {
+  const m = arr.reduce((s, v) => s + v, 0) / arr.length
+  return arr.reduce((s, v) => s + (v - m) ** 2, 0) / arr.length
+}
+
 export default function RecordPage() {
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const videoRef    = useRef<HTMLVideoElement>(null)
+  const canvasRef   = useRef<HTMLCanvasElement>(null)
+  const steadyRef   = useRef<HTMLDivElement>(null)   // DOM ref — updated per-frame, no setState
+  const countsRef   = useRef<Record<string, number>>({})
 
   // All rAF-loop mutable state lives here — avoids stale closures
   const ls = useRef({
-    hl: null as HandLandmarker | null,
-    draw: null as DrawingUtils | null,
-    raf: 0,
-    phraseId: phrases[0].id,
-    recording: false,
-    recStart: 0,
-    frames: [] as Lm[][],
+    hl:          null as HandLandmarker | null,
+    draw:        null as DrawingUtils | null,
+    raf:         0,
+    phraseId:    phrases[0].id,
+    recording:   false,
+    recStart:    0,
+    frames:      [] as Lm[][],
+    autoMode:    false,
+    wristBuf:    [] as { x: number; y: number }[],
+    steadySince: null as number | null,
   }).current
 
-  const [phraseId, setPhraseId] = useState(phrases[0].id)
-  const [counts, setCounts] = useState<Record<string, number>>({})
+  const [phraseId,  setPhraseId]  = useState(phrases[0].id)
+  const [counts,    setCounts]    = useState<Record<string, number>>({})
   const [recording, setRecording] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [hasHand, setHasHand] = useState(false)
-  const [msg, setMsg] = useState<string | null>('Loading model…')
+  const [progress,  setProgress]  = useState(0)
+  const [hasHand,   setHasHand]   = useState(false)
+  const [autoMode,  setAutoMode]  = useState(false)
+  const [msg,       setMsg]       = useState<string | null>('Loading model…')
 
-  useEffect(() => { ls.phraseId = phraseId }, [phraseId, ls])
+  // Keep ls and countsRef in sync with React state
+  useEffect(() => { ls.phraseId = phraseId },   [phraseId,  ls])
+  useEffect(() => { ls.autoMode = autoMode },   [autoMode,  ls])
+  useEffect(() => { countsRef.current = counts }, [counts])
 
   useEffect(() => {
     fetch('/api/record')
@@ -92,7 +109,7 @@ export default function RecordPage() {
         await video.play()
 
         const canvas = canvasRef.current!
-        canvas.width = video.videoWidth || 640
+        canvas.width  = video.videoWidth  || 640
         canvas.height = video.videoHeight || 480
         ls.draw = new DrawingUtils(canvas.getContext('2d')!)
 
@@ -112,8 +129,7 @@ export default function RecordPage() {
           ctx.clearRect(0, 0, canvas.width, canvas.height)
           if (lms && ls.draw) {
             ls.draw.drawConnectors(lms, HandLandmarker.HAND_CONNECTIONS, {
-              color: '#00ff88',
-              lineWidth: 2,
+              color: '#00ff88', lineWidth: 2,
             })
             ls.draw.drawLandmarks(lms, { color: '#ff0066', radius: 3 })
           }
@@ -123,6 +139,45 @@ export default function RecordPage() {
             const elapsed = ts - ls.recStart
             setProgress(Math.min(elapsed / CAPTURE_MS, 1))
             if (elapsed >= CAPTURE_MS) stopRecordRef.current()
+
+            // Reset auto-arm while recording
+            ls.steadySince = null
+            ls.wristBuf = []
+            if (steadyRef.current) steadyRef.current.style.width = '0%'
+          } else if (ls.autoMode && lms) {
+            // Track wrist stability for auto-capture
+            ls.wristBuf.push({ x: lms[0].x, y: lms[0].y })
+            if (ls.wristBuf.length > STABLE_BUF) ls.wristBuf.shift()
+
+            if (ls.wristBuf.length >= STABLE_BUF) {
+              const xs = ls.wristBuf.map(p => p.x)
+              const ys = ls.wristBuf.map(p => p.y)
+              const steady = variance(xs) < STABLE_VAR && variance(ys) < STABLE_VAR
+
+              if (steady) {
+                if (!ls.steadySince) ls.steadySince = ts
+                const pct = Math.min((ts - ls.steadySince) / AUTO_DELAY, 1)
+                if (steadyRef.current) steadyRef.current.style.width = `${pct * 100}%`
+
+                if (pct >= 1) {
+                  ls.steadySince = null
+                  ls.wristBuf = []
+                  // Auto-fire recording
+                  ls.recording = true
+                  ls.recStart  = ts
+                  ls.frames    = []
+                  setRecording(true)
+                  setProgress(0)
+                }
+              } else {
+                ls.steadySince = null
+                if (steadyRef.current) steadyRef.current.style.width = '0%'
+              }
+            }
+          } else {
+            ls.steadySince = null
+            ls.wristBuf = []
+            if (steadyRef.current) steadyRef.current.style.width = '0%'
           }
         }
         loop()
@@ -143,29 +198,61 @@ export default function RecordPage() {
   const startRecord = useCallback(() => {
     if (!ls.hl || ls.recording) return
     ls.recording = true
-    ls.recStart = performance.now()
-    ls.frames = []
+    ls.recStart  = performance.now()
+    ls.frames    = []
     setRecording(true)
     setProgress(0)
   }, [ls])
 
+  const advancePhrase = useCallback((dir: 1 | -1) => {
+    setPhraseId(prev => {
+      const idx = phrases.findIndex(p => p.id === prev)
+      return phrases[(idx + dir + phrases.length) % phrases.length].id
+    })
+  }, [])
+
+  const skipToNext = useCallback(() => {
+    setPhraseId(prev => {
+      const idx = phrases.findIndex(p => p.id === prev)
+      for (let i = 1; i < phrases.length; i++) {
+        const next = phrases[(idx + i) % phrases.length]
+        if ((countsRef.current[next.id] ?? 0) < TARGET) return next.id
+      }
+      return prev
+    })
+  }, [])
+
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !e.repeat) { e.preventDefault(); startRecord() }
+      if (e.repeat) return
+      if (e.code === 'Space') {
+        e.preventDefault()
+        startRecord()
+      } else if (e.code === 'ArrowRight' && !ls.recording) {
+        e.preventDefault()
+        advancePhrase(1)
+      } else if (e.code === 'ArrowLeft' && !ls.recording) {
+        e.preventDefault()
+        advancePhrase(-1)
+      } else if (e.code === 'Tab' && !ls.recording) {
+        e.preventDefault()
+        skipToNext()
+      }
     }
     const up = (e: KeyboardEvent) => {
       if (e.code === 'Space') stopRecordRef.current()
     }
     window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
+    window.addEventListener('keyup',   up)
     return () => {
       window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
+      window.removeEventListener('keyup',   up)
     }
-  }, [startRecord])
+  }, [startRecord, advancePhrase, skipToNext, ls])
 
   const currentCount = counts[phraseId] ?? 0
-  const disabled = !hasHand || msg !== null
+  const disabled     = !hasHand || msg !== null
+  const totalDone    = Object.values(counts).filter(n => n >= TARGET).length
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-4 font-mono text-sm">
@@ -191,10 +278,24 @@ export default function RecordPage() {
                 <span className="text-xs text-red-400">REC</span>
               </div>
             )}
+            {autoMode && !recording && (
+              <div className="absolute bottom-3 left-3 right-3">
+                <p className="text-xs text-zinc-500 mb-1">hold steady to auto-capture</p>
+                <div className="h-1 bg-zinc-700 rounded-full overflow-hidden">
+                  <div ref={steadyRef} className="h-full bg-green-500 transition-none" style={{ width: '0%' }} />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Controls */}
           <div className="space-y-5">
+            {/* Overall progress */}
+            <div className="text-xs text-zinc-500">
+              {totalDone}/{phrases.length} phrases complete
+              <span className="ml-2 text-zinc-700">({Object.values(counts).reduce((s, n) => s + n, 0)} total samples)</span>
+            </div>
+
             {/* Phrase selector */}
             <div>
               <p className="text-xs text-zinc-500 mb-1">Phrase</p>
@@ -203,57 +304,76 @@ export default function RecordPage() {
                 onChange={e => setPhraseId(e.target.value)}
                 className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-500 text-sm"
               >
-                {phrases.map(p => (
-                  <option key={p.id} value={p.id}>
-                    [{p.id}] {p.text.en}
-                  </option>
-                ))}
+                {phrases.map(p => {
+                  const n = counts[p.id] ?? 0
+                  return (
+                    <option key={p.id} value={p.id}>
+                      {n >= TARGET ? '✓' : n > 0 ? `${n}` : '·'} [{p.id}] {p.text.en}
+                    </option>
+                  )
+                })}
               </select>
-              <p className="text-xs text-zinc-600 mt-1">
-                {currentCount} saved
-                {currentCount >= TARGET ? ' ✓' : ` · need ${TARGET - currentCount} more`}
-              </p>
+              <div className="flex items-center justify-between mt-1">
+                <p className="text-xs text-zinc-600">
+                  {currentCount} saved
+                  {currentCount >= TARGET ? ' ✓' : ` · need ${TARGET - currentCount} more`}
+                </p>
+                <div className="flex gap-2 text-xs text-zinc-700">
+                  <span>← → navigate</span>
+                  <span>Tab skip-to-next</span>
+                </div>
+              </div>
             </div>
 
             {/* Hand status */}
             <div className="flex items-center gap-2">
-              <span
-                className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                  hasHand ? 'bg-green-400' : 'bg-zinc-700'
-                }`}
-              />
+              <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${hasHand ? 'bg-green-400' : 'bg-zinc-700'}`} />
               <span className={hasHand ? 'text-zinc-300' : 'text-zinc-600'}>
                 {hasHand ? 'Hand detected' : 'No hand in frame'}
               </span>
             </div>
 
-            {/* Record button + progress */}
-            <div>
-              <button
-                onMouseDown={startRecord}
-                onMouseUp={stopRecord}
-                onTouchStart={e => { e.preventDefault(); startRecord() }}
-                onTouchEnd={stopRecord}
-                disabled={disabled}
-                className={`w-full py-5 rounded-xl font-bold tracking-widest select-none transition-transform ${
-                  recording
-                    ? 'bg-red-700 text-white scale-95'
-                    : !disabled
-                    ? 'bg-zinc-700 hover:bg-zinc-600 active:scale-95 cursor-pointer'
-                    : 'bg-zinc-900 text-zinc-700 cursor-not-allowed'
-                }`}
+            {/* Auto-capture toggle */}
+            <label className="flex items-center gap-3 cursor-pointer select-none">
+              <div
+                onClick={() => setAutoMode(m => !m)}
+                className={`w-10 h-5 rounded-full relative transition-colors ${autoMode ? 'bg-green-600' : 'bg-zinc-700'}`}
               >
-                {recording ? '● REC' : 'HOLD TO RECORD'}
-              </button>
-              <p className="text-center text-xs text-zinc-700 mt-1">
-                or hold Space · {CAPTURE_MS / 1000}s window
-              </p>
-              <div className="mt-2 h-1 bg-zinc-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-red-600 transition-none"
-                  style={{ width: `${progress * 100}%` }}
-                />
+                <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform ${autoMode ? 'translate-x-5' : ''}`} />
               </div>
+              <span className="text-xs text-zinc-400">
+                Auto-capture <span className="text-zinc-600">(hold hand steady {AUTO_DELAY / 1000}s)</span>
+              </span>
+            </label>
+
+            {/* Manual record button + progress */}
+            {!autoMode && (
+              <div>
+                <button
+                  onMouseDown={startRecord}
+                  onMouseUp={stopRecord}
+                  onTouchStart={e => { e.preventDefault(); startRecord() }}
+                  onTouchEnd={stopRecord}
+                  disabled={disabled}
+                  className={`w-full py-5 rounded-xl font-bold tracking-widest select-none transition-transform ${
+                    recording
+                      ? 'bg-red-700 text-white scale-95'
+                      : !disabled
+                      ? 'bg-zinc-700 hover:bg-zinc-600 active:scale-95 cursor-pointer'
+                      : 'bg-zinc-900 text-zinc-700 cursor-not-allowed'
+                  }`}
+                >
+                  {recording ? '● REC' : 'HOLD TO RECORD'}
+                </button>
+                <p className="text-center text-xs text-zinc-700 mt-1">
+                  or hold Space · {CAPTURE_MS / 1000}s window
+                </p>
+              </div>
+            )}
+
+            {/* Recording progress bar */}
+            <div className="h-1 bg-zinc-800 rounded-full overflow-hidden">
+              <div className="h-full bg-red-600 transition-none" style={{ width: `${progress * 100}%` }} />
             </div>
 
             {/* All phrase counts */}
@@ -264,28 +384,19 @@ export default function RecordPage() {
                   const n = counts[p.id] ?? 0
                   return (
                     <div key={p.id} className="flex items-center justify-between">
-                      <span
-                        className={`text-xs truncate ${
-                          p.id === phraseId
-                            ? 'text-zinc-100 font-bold'
-                            : n > 0
-                            ? 'text-zinc-400'
-                            : 'text-zinc-700'
-                        }`}
-                      >
+                      <span className={`text-xs truncate ${
+                        p.id === phraseId
+                          ? 'text-zinc-100 font-bold'
+                          : n > 0 ? 'text-zinc-400' : 'text-zinc-700'
+                      }`}>
                         {p.id}
                       </span>
-                      <span
-                        className={`text-xs tabular-nums ml-2 ${
-                          n >= TARGET
-                            ? 'text-green-400'
-                            : n >= TARGET / 2
-                            ? 'text-yellow-400'
-                            : n > 0
-                            ? 'text-zinc-500'
-                            : 'text-zinc-800'
-                        }`}
-                      >
+                      <span className={`text-xs tabular-nums ml-2 ${
+                        n >= TARGET      ? 'text-green-400'
+                        : n >= TARGET / 2 ? 'text-yellow-400'
+                        : n > 0           ? 'text-zinc-500'
+                        :                   'text-zinc-800'
+                      }`}>
                         {n}
                       </span>
                     </div>
