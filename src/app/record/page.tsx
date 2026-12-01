@@ -43,6 +43,7 @@ export default function RecordPage() {
     steadySince: null as number | null,
   }).current
 
+  const [mounted,   setMounted]   = useState(false)
   const [phraseId,  setPhraseId]  = useState(phrases[0].id)
   const [counts,    setCounts]    = useState<Record<string, number>>({})
   const [recording, setRecording] = useState(false)
@@ -51,6 +52,7 @@ export default function RecordPage() {
   const [autoMode,  setAutoMode]  = useState(false)
   const [msg,       setMsg]       = useState<string | null>('Loading model…')
 
+  useEffect(() => { setMounted(true) }, [])
   useEffect(() => { ls.phraseId = phraseId },   [phraseId,  ls])
   useEffect(() => { ls.autoMode = autoMode },   [autoMode,  ls])
   useEffect(() => { countsRef.current = counts }, [counts])
@@ -267,6 +269,9 @@ export default function RecordPage() {
   const disabled     = !hasHand || msg !== null
   const totalDone    = Object.values(counts).filter(n => n >= TARGET).length
 
+  // Skip SSR entirely — this page uses camera + browser APIs, no server render needed.
+  if (!mounted) return <div className="min-h-screen bg-zinc-950" />
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-4 font-mono text-sm">
       <div className="max-w-5xl mx-auto space-y-4">
@@ -347,17 +352,19 @@ export default function RecordPage() {
             </div>
 
             {/* Auto-capture toggle */}
-            <label className="flex items-center gap-3 cursor-pointer select-none">
-              <div
-                onClick={() => setAutoMode(m => !m)}
-                className={`w-10 h-5 rounded-full relative transition-colors ${autoMode ? 'bg-green-600' : 'bg-zinc-700'}`}
+            <div className="flex items-center gap-3 cursor-pointer select-none" onClick={() => setAutoMode(m => !m)}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoMode}
+                className={`w-10 h-5 rounded-full relative flex-shrink-0 transition-colors ${autoMode ? 'bg-green-600' : 'bg-zinc-700'}`}
               >
                 <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform ${autoMode ? 'translate-x-5' : ''}`} />
-              </div>
+              </button>
               <span className="text-xs text-zinc-400">
                 Auto-capture <span className="text-zinc-600">(hold hand steady {AUTO_DELAY / 1000}s)</span>
               </span>
-            </label>
+            </div>
 
             {/* Manual record button */}
             {!autoMode && (
