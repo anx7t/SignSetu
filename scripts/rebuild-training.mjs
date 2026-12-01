@@ -23,13 +23,24 @@ function normaliseLandmarks(lms) {
   return v
 }
 
+// lms42: 42 landmarks (0-20 left, 21-41 right; zeros for missing hand) → 84-dim vector
+function normaliseFrame(lms42) {
+  const lh = lms42.slice(0, 21)
+  const rh = lms42.slice(21, 42)
+  const lhPresent = lh[0].x !== 0 || lh[0].y !== 0
+  const rhPresent = rh[0].x !== 0 || rh[0].y !== 0
+  const lv = lhPresent ? normaliseLandmarks(lh) : new Array(42).fill(0)
+  const rv = rhPresent ? normaliseLandmarks(rh) : new Array(42).fill(0)
+  return [...lv, ...rv]
+}
+
 function meanPoseVector(frames) {
   const n = frames.length
   const mean = frames[0].map((_, i) => ({
     x: frames.reduce((s, f) => s + f[i].x, 0) / n,
     y: frames.reduce((s, f) => s + f[i].y, 0) / n,
   }))
-  return normaliseLandmarks(mean)
+  return normaliseFrame(mean)
 }
 
 let files

@@ -14,7 +14,10 @@ const STABLE_BUF  = 20   // frames of wrist history
 const STABLE_VAR  = 4e-5 // variance threshold (normalized coords)
 const AUTO_DELAY  = 1200 // ms hand must be steady before auto-fire
 
+// Frame = 42 landmarks: indices 0-20 = left hand, 21-41 = right hand.
+// Missing hand is represented as 21 zero landmarks.
 type Lm = { x: number; y: number; z: number }
+const ZERO21: Lm[] = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }))
 
 function variance(arr: number[]): number {
   const m = arr.reduce((s, v) => s + v, 0) / arr.length
@@ -22,12 +25,11 @@ function variance(arr: number[]): number {
 }
 
 export default function RecordPage() {
-  const videoRef    = useRef<HTMLVideoElement>(null)
-  const canvasRef   = useRef<HTMLCanvasElement>(null)
-  const steadyRef   = useRef<HTMLDivElement>(null)   // DOM ref — updated per-frame, no setState
-  const countsRef   = useRef<Record<string, number>>({})
+  const videoRef  = useRef<HTMLVideoElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const steadyRef = useRef<HTMLDivElement>(null)
+  const countsRef = useRef<Record<string, number>>({})
 
-  // All rAF-loop mutable state lives here — avoids stale closures
   const ls = useRef({
     hl:          null as HandLandmarker | null,
     draw:        null as DrawingUtils | null,
@@ -49,7 +51,6 @@ export default function RecordPage() {
   const [autoMode,  setAutoMode]  = useState(false)
   const [msg,       setMsg]       = useState<string | null>('Loading model…')
 
-  // Keep ls and countsRef in sync with React state
   useEffect(() => { ls.phraseId = phraseId },   [phraseId,  ls])
   useEffect(() => { ls.autoMode = autoMode },   [autoMode,  ls])
   useEffect(() => { countsRef.current = counts }, [counts])
@@ -93,7 +94,7 @@ export default function RecordPage() {
         const hl = await HandLandmarker.createFromOptions(vision, {
           baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
           runningMode: 'VIDEO',
-          numHands: 1,
+          numHands: 2,
         })
         if (!alive) return void hl.close()
         ls.hl = hl
@@ -121,32 +122,45 @@ export default function RecordPage() {
           if (!video || video.readyState < 2) return
 
           const ts = performance.now()
-          const { landmarks } = ls.hl!.detectForVideo(video, ts)
-          const lms = landmarks[0] ?? null
-          setHasHand(!!lms)
+          const result = ls.hl!.detectForVideo(video, ts)
+          const { landmarks, handedness: detected } = result
+          const nHands = landmarks.length
+          setHasHand(nHands > 0)
 
+          // Draw all detected hands
           const ctx = canvas.getContext('2d')!
           ctx.clearRect(0, 0, canvas.width, canvas.height)
-          if (lms && ls.draw) {
+          for (const lms of landmarks) {
+            if (!ls.draw) continue
             ls.draw.drawConnectors(lms, HandLandmarker.HAND_CONNECTIONS, {
               color: '#00ff88', lineWidth: 2,
             })
             ls.draw.drawLandmarks(lms, { color: '#ff0066', radius: 3 })
           }
 
+          // Build 42-landmark two-hand frame (left=0-20, right=21-41)
+          const buildFrame = (): Lm[] => {
+            const hNames = detected.map(h => h[0].categoryName)
+            const li = hNames.indexOf('Left')
+            const ri = hNames.indexOf('Right')
+            const lh = li >= 0 ? landmarks[li].map(({ x, y, z }) => ({ x, y, z })) : ZERO21
+            const rh = ri >= 0 ? landmarks[ri].map(({ x, y, z }) => ({ x, y, z })) : ZERO21
+            return [...lh, ...rh]
+          }
+
           if (ls.recording) {
-            if (lms) ls.frames.push(lms.map(({ x, y, z }) => ({ x, y, z })))
+            if (nHands > 0) ls.frames.push(buildFrame())
             const elapsed = ts - ls.recStart
             setProgress(Math.min(elapsed / CAPTURE_MS, 1))
             if (elapsed >= CAPTURE_MS) stopRecordRef.current()
 
-            // Reset auto-arm while recording
             ls.steadySince = null
             ls.wristBuf = []
             if (steadyRef.current) steadyRef.current.style.width = '0%'
-          } else if (ls.autoMode && lms) {
-            // Track wrist stability for auto-capture
-            ls.wristBuf.push({ x: lms[0].x, y: lms[0].y })
+          } else if (ls.autoMode && nHands > 0) {
+            // Track wrist of first detected hand for stability
+            const wrist = landmarks[0][0]
+            ls.wristBuf.push({ x: wrist.x, y: wrist.y })
             if (ls.wristBuf.length > STABLE_BUF) ls.wristBuf.shift()
 
             if (ls.wristBuf.length >= STABLE_BUF) {
@@ -162,7 +176,6 @@ export default function RecordPage() {
                 if (pct >= 1) {
                   ls.steadySince = null
                   ls.wristBuf = []
-                  // Auto-fire recording
                   ls.recording = true
                   ls.recStart  = ts
                   ls.frames    = []
@@ -290,10 +303,10 @@ export default function RecordPage() {
 
           {/* Controls */}
           <div className="space-y-5">
-            {/* Overall progress */}
             <div className="text-xs text-zinc-500">
               {totalDone}/{phrases.length} phrases complete
               <span className="ml-2 text-zinc-700">({Object.values(counts).reduce((s, n) => s + n, 0)} total samples)</span>
+              <span className="ml-2 text-zinc-600">· both hands captured</span>
             </div>
 
             {/* Phrase selector */}
@@ -329,7 +342,7 @@ export default function RecordPage() {
             <div className="flex items-center gap-2">
               <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${hasHand ? 'bg-green-400' : 'bg-zinc-700'}`} />
               <span className={hasHand ? 'text-zinc-300' : 'text-zinc-600'}>
-                {hasHand ? 'Hand detected' : 'No hand in frame'}
+                {hasHand ? 'Hand detected (show 1 or 2)' : 'No hand in frame'}
               </span>
             </div>
 
@@ -346,7 +359,7 @@ export default function RecordPage() {
               </span>
             </label>
 
-            {/* Manual record button + progress */}
+            {/* Manual record button */}
             {!autoMode && (
               <div>
                 <button
@@ -371,7 +384,6 @@ export default function RecordPage() {
               </div>
             )}
 
-            {/* Recording progress bar */}
             <div className="h-1 bg-zinc-800 rounded-full overflow-hidden">
               <div className="h-full bg-red-600 transition-none" style={{ width: `${progress * 100}%` }} />
             </div>
