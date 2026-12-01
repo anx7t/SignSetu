@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import RecordClient from './RecordClient'
+import { useEffect, useState, type ComponentType } from 'react'
 
 export default function RecordWrapper() {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => { setMounted(true) }, [])
-  if (!mounted) return null
-  return <RecordClient />
+  const [Client, setClient] = useState<ComponentType | null>(null)
+  useEffect(() => {
+    import('./RecordClient').then(m => setClient(() => m.default))
+  }, [])
+  if (!Client) return null
+  return <Client />
 }
