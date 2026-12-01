@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { HandLandmarker, FilesetResolver, DrawingUtils } from '@mediapipe/tasks-vision'
+import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import phrases from '@/data/phrases.json'
 
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
@@ -29,8 +29,8 @@ export default function RecordClient() {
   const countsRef = useRef<Record<string, number>>({})
 
   const ls = useRef({
-    hl:          null as HandLandmarker | null,
-    draw:        null as DrawingUtils | null,
+    hl:          null as any,
+    draw:        null as any,
     raf:         0,
     phraseId:    phrases[0].id,
     recording:   false,
@@ -88,6 +88,9 @@ export default function RecordClient() {
 
     ;(async () => {
       try {
+        const { HandLandmarker, FilesetResolver, DrawingUtils } =
+          await import('@mediapipe/tasks-vision')
+
         const vision = await FilesetResolver.forVisionTasks(WASM)
         const hl = await HandLandmarker.createFromOptions(vision, {
           baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
@@ -117,6 +120,8 @@ export default function RecordClient() {
 
         setMsg(null)
 
+        const HAND_CONNECTIONS = HandLandmarker.HAND_CONNECTIONS
+
         const loop = () => {
           if (!alive) return
           ls.raf = requestAnimationFrame(loop)
@@ -133,7 +138,7 @@ export default function RecordClient() {
           ctx.clearRect(0, 0, canvas.width, canvas.height)
           for (const lms of landmarks) {
             if (!ls.draw) continue
-            ls.draw.drawConnectors(lms, HandLandmarker.HAND_CONNECTIONS, {
+            ls.draw.drawConnectors(lms, HAND_CONNECTIONS, {
               color: '#00ff88', lineWidth: 2,
             })
             ls.draw.drawLandmarks(lms, { color: '#ff0066', radius: 3 })
@@ -141,11 +146,11 @@ export default function RecordClient() {
 
           // Build 42-landmark two-hand frame (left=0-20, right=21-41)
           const buildFrame = (): Lm[] => {
-            const hNames = detected.map(h => h[0].categoryName)
+            const hNames = detected.map((h: { categoryName: string }[]) => h[0].categoryName)
             const li = hNames.indexOf('Left')
             const ri = hNames.indexOf('Right')
-            const lh = li >= 0 ? landmarks[li].map(({ x, y, z }) => ({ x, y, z })) : ZERO21
-            const rh = ri >= 0 ? landmarks[ri].map(({ x, y, z }) => ({ x, y, z })) : ZERO21
+            const lh = li >= 0 ? landmarks[li].map(({ x, y, z }: NormalizedLandmark) => ({ x, y, z })) : ZERO21
+            const rh = ri >= 0 ? landmarks[ri].map(({ x, y, z }: NormalizedLandmark) => ({ x, y, z })) : ZERO21
             return [...lh, ...rh]
           }
 

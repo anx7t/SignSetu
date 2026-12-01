@@ -1,5 +1,5 @@
-import RecordWrapper from './RecordWrapper'
+import RecordClient from './RecordClient'
 
 export default function RecordPage() {
-  return <RecordWrapper />
+  return <RecordClient />
 }
