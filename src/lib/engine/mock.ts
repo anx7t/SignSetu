@@ -26,7 +26,12 @@ export function speak(text: string, lang: Lang): void {
   speakNatural(text, lang)
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function listen(_lang: Lang, _onPhrase: (p: Phrase | null, heard: string) => void): () => void {
+/* eslint-disable @typescript-eslint/no-unused-vars */
+export function listen(
+  _lang: Lang,
+  _onPhrase: (p: Phrase | null, heard: string) => void,
+  _onError?: (reason: 'denied' | 'failed') => void,
+): () => void {
   return () => {}
 }
+/* eslint-enable @typescript-eslint/no-unused-vars */

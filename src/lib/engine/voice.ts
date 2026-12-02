@@ -36,15 +36,18 @@ function matchPhrase(transcript: string, lang: Lang): Phrase | null {
   return best
 }
 
+export type ListenError = 'denied' | 'failed'
+
 export function listen(
   lang: Lang,
   onPhrase: (p: Phrase | null, heard: string) => void,
+  onError?: (reason: ListenError) => void,
 ): () => void {
   if (typeof window === 'undefined') return () => {}
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const SR = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
-  if (!SR) return () => {}
+  if (!SR) { onError?.('failed'); return () => {} }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rec: any = new SR()
@@ -67,12 +70,19 @@ export function listen(
   rec.onerror = (e: any) => {
     // Transient errors — let onend restart
     if (e.error === 'no-speech' || e.error === 'audio-capture') return
+    if (e.error === 'aborted') return // our own stop()
+    const wasActive = active
     active = false
+    // Tell the screen instead of failing silently (mic blocked, no network for the speech service, …)
+    if (wasActive) onError?.(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied' : 'failed')
   }
 
   // SpeechRecognition auto-stops; restart until caller calls stop()
-  rec.onend = () => { if (active) rec.start() }
+  rec.onend = () => {
+    if (!active) return
+    try { rec.start() } catch { active = false; onError?.('failed') }
+  }
 
-  rec.start()
+  try { rec.start() } catch { active = false; onError?.('failed') }
   return () => { active = false; rec.stop() }
 }

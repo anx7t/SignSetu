@@ -29,7 +29,7 @@ export function SignCard({ phrase, lang, compact = false, media }: { phrase: Phr
           <>
             <span className="absolute inset-6 rounded-[1.5rem] border-2 border-dashed border-navy/10" />
             <Icon className={`${compact ? 'size-20' : 'size-28'} ${red ? 'text-[#C2410C]' : 'text-teal'}`} strokeWidth={1.5} />
-            <span className="absolute left-4 top-4 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-muted">ISL sign</span>
+            <span className="absolute left-4 top-4 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-muted">Sign clip coming soon</span>
           </>
         )}
       </div>

@@ -7,11 +7,15 @@ import { useSession } from '@/lib/session'
 import { settingLabel } from '@/lib/phraseMeta'
 import { SignCard } from '@/components/app/SignCard'
 
-type Heard = { phrase: Phrase | null; heard: string; why?: 'silent' | 'unsupported' }
+type Heard = { phrase: Phrase | null; heard: string; why?: 'silent' | 'unsupported' | 'denied' | 'failed' }
+const whyTitle: Record<NonNullable<Heard['why']>, string> = {
+  unsupported: 'Voice needs Chrome or Edge', silent: 'Didn’t hear anything',
+  denied: 'Microphone is blocked', failed: 'Voice isn’t working right now',
+}
 const LISTEN_MS = 10000 // give up and offer quick replies if nothing is heard
 
 // Common staff replies, offered as one-tap fallbacks when speech isn't matched.
-const quick = phrases.filter((p) => p.role === 'staff').slice(0, 4)
+const quick = phrases.filter((p) => p.role === 'staff')
 
 export default function Voice() {
   const [{ setting, lang }] = useSession()
@@ -29,7 +33,8 @@ export default function Voice() {
       return setResult({ phrase: null, heard: '', why: 'unsupported' })
     }
     setListening(true)
-    stopRef.current = listen(lang, (phrase, heard) => { setResult({ phrase, heard }); stop() })
+    stopRef.current = listen(lang, (phrase, heard) => { setResult({ phrase, heard }); stop() },
+      (why) => { stop(); setResult({ phrase: null, heard: '', why }) })
     timer.current = setTimeout(() => { stop(); setResult({ phrase: null, heard: '', why: 'silent' }) }, LISTEN_MS)
   }
   const show = (id: string) => { stop(); const p = phrases.find((x) => x.id === id); if (p) setResult({ phrase: p, heard: '' }) }
@@ -61,16 +66,18 @@ export default function Voice() {
           <div key={result.phrase.id + result.heard} className="animate-rise">
             <p className="text-xs font-bold uppercase tracking-wider text-[#B8600F]">Staff said</p>
             {result.heard && <p className="mt-1 text-lg text-muted">“{result.heard}”</p>}
-            <div className="mt-4"><SignCard key={result.phrase.id} phrase={result.phrase} lang={lang} /></div>
+            <div className="mt-4"><SignCard key={result.phrase.id} phrase={result.phrase} lang={lang} media="aspect-[4/3]" /></div>
           </div>
         ) : result ? (
           <div className="animate-rise">
             <span className="grid size-16 place-items-center rounded-2xl bg-saffron/15 text-[#B8600F]"><MessageCircleQuestion className="size-8" /></span>
             <h1 className="mt-5 text-[1.75rem] font-extrabold leading-tight tracking-tight text-navy">
-              {result.why === 'unsupported' ? 'Voice needs Chrome or Edge' : result.why === 'silent' ? 'Didn’t hear anything' : 'No matching sign yet'}
+              {result.why ? whyTitle[result.why] : 'No matching sign yet'}
             </h1>
             {result.heard && <p className="mt-2 text-lg text-muted">Heard: “{result.heard}”</p>}
             {result.why === 'silent' && <p className="mt-2 text-lg text-muted">Check the mic is allowed, then tap it and speak closer to the phone.</p>}
+            {result.why === 'denied' && <p className="mt-2 text-lg text-muted">Tap the lock icon next to the web address, set Microphone to Allow, then tap the mic again.</p>}
+            {result.why === 'failed' && <p className="mt-2 text-lg text-muted">Speech recognition needs an internet connection. Tap a reply below; it works offline.</p>}
             {result.why === 'unsupported' && <p className="mt-2 text-lg text-muted">This browser can’t listen. Open SignSetu in Chrome, or tap a reply below.</p>}
             <p className="mt-6 font-semibold text-navy">Show one of these instead:</p>
             <QuickPicks lang={lang} onPick={show} />
@@ -78,9 +85,9 @@ export default function Voice() {
         ) : (
           <div className="animate-rise">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-saffron">Staff speaks</p>
-            <h1 className="mt-2 text-[2rem] font-extrabold leading-tight tracking-tight text-navy">Tap the mic and talk to the patient.</h1>
-            <p className="mt-3 text-lg text-muted">They will see your words as text and as a sign.</p>
-            <p className="mt-8 font-semibold text-navy">Or tap a quick reply:</p>
+            <h1 className="mt-2 text-[1.75rem] font-extrabold leading-tight tracking-tight text-navy">Tap the mic and speak.</h1>
+            <p className="mt-2 text-lg text-muted">The patient sees your words as text and as a sign.</p>
+            <p className="mt-6 font-semibold text-navy">Or tap a quick reply:</p>
             <QuickPicks lang={lang} onPick={show} />
           </div>
         )}
@@ -111,7 +118,7 @@ function QuickPicks({ lang, onPick }: { lang: Lang; onPick: (id: string) => void
   return (
     <div className="mt-3 grid grid-cols-2 gap-3">
       {quick.map((p) => (
-        <button key={p.id} onClick={() => onPick(p.id)} className="rounded-2xl bg-white p-4 text-left text-[17px] font-semibold leading-snug text-navy shadow-soft active:scale-[0.98]">
+        <button key={p.id} onClick={() => onPick(p.id)} className="min-h-16 rounded-2xl bg-white px-4 py-3 text-left odd:last:col-span-2 text-base font-semibold leading-snug text-navy shadow-soft active:scale-[0.98]">
           {p.text[lang]}
         </button>
       ))}

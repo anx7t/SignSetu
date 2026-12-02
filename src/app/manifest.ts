@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'SignSetu',
     short_name: 'SignSetu',
-    description: 'Two-way ISL interpreter — offline, on-device',
+    description: 'Two-way ISL interpreter that reads signs on the phone',
     start_url: '/',
     display: 'standalone',
     orientation: 'portrait',

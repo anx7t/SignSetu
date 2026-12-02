@@ -17,6 +17,7 @@
 
 html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
 body { background: var(--color-cream); color: var(--color-ink); }
+button, a { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 
 .tricolour { background: linear-gradient(90deg, var(--color-saffron) 0 33.33%, #fff 33.33% 66.66%, var(--color-leaf) 66.66%); }
 

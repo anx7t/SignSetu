@@ -33,7 +33,7 @@ export function Hero() {
     <section className={`${wrap} grid items-center gap-14 pb-20 pt-10 md:grid-cols-[1.15fr_1fr] md:pt-20`}>
       <div>
         <span className="inline-flex items-center gap-2 rounded-full border border-navy/10 bg-white px-3.5 py-1.5 text-xs font-semibold text-navy shadow-soft">
-          <ArrowLeftRight className="size-3.5 text-teal" /> Indian Sign Language ⇄ Voice, offline
+          <ArrowLeftRight className="size-3.5 text-teal" /> Indian Sign Language ⇄ Voice, on the phone
         </span>
         <h1 className="mt-6 text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.035em] text-navy sm:text-6xl md:text-5xl lg:text-[4.1rem]">
           Every sign heard.
@@ -42,7 +42,7 @@ export function Hero() {
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
           SignSetu turns any phone on a hospital, bank or government counter into a live two-way interpreter
-          for deaf citizens. No interpreter, no internet, no waiting.
+          for deaf citizens. No interpreter to book, no waiting, and signs are read even without internet.
         </p>
         <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Link href="/setup" className="group inline-flex h-14 items-center justify-center gap-2.5 rounded-full bg-saffron px-8 text-lg font-bold text-navy shadow-[0_10px_30px_-10px_rgb(242_140_40/0.8)] transition hover:-translate-y-0.5">
@@ -53,7 +53,7 @@ export function Hero() {
           </a>
         </div>
         <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-muted">
-          {['Works offline', 'Runs on low-cost phones', 'English · हिन्दी · বাংলা'].map((t) => (
+          {['Signs read offline', 'Runs on low-cost phones', 'English · हिन्दी · বাংলা'].map((t) => (
             <li key={t} className="inline-flex items-center gap-1.5"><Check className="size-4 text-leaf" />{t}</li>
           ))}
         </ul>
@@ -97,9 +97,9 @@ export function Steps() {
 }
 
 const convo = [
-  { who: 'Patient', via: 'signs', text: 'I need to see a doctor' },
+  { who: 'Patient', via: 'signs', text: 'I need a doctor' },
   { who: 'Staff', via: 'says', text: 'Please show your ID card' },
-  { who: 'Patient', via: 'signs', text: 'I have a fever' },
+  { who: 'Patient', via: 'signs', text: 'I have fever' },
   { who: 'Staff', via: 'says', text: 'Please sit and wait' },
 ]
 
@@ -113,6 +113,9 @@ export function OpdStory() {
           <p className="mt-5 text-lg leading-relaxed text-muted">
             More than 50 lakh Indians live with a hearing disability (Census 2011), yet almost no OPD counter has an ISL interpreter.
             Symptoms get lost in gestures and scribbled notes.
+          </p>
+          <p className="mt-4 text-lg leading-relaxed text-muted">
+            SignSetu starts with the 20 sentences that matter most at registration: <strong className="text-navy">15 patient signs and 5 staff replies</strong>.
           </p>
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-navy/8 bg-white p-5">
@@ -133,7 +136,7 @@ export function OpdStory() {
         <div className="rounded-[2rem] bg-white p-5 shadow-soft sm:p-7">
           <div className="mb-5 flex items-center justify-between">
             <span className="inline-flex items-center gap-2 text-sm font-bold text-navy"><Hospital className="size-5 text-teal" /> OPD registration · 9:42 am</span>
-            <span className="rounded-full bg-leaf/10 px-2.5 py-1 text-xs font-bold text-leaf">Offline</span>
+            <span className="rounded-full bg-leaf/10 px-2.5 py-1 text-xs font-bold text-leaf">On-device</span>
           </div>
           <ul className="space-y-3">
             {convo.map((c, i) => {
@@ -157,9 +160,9 @@ export function OpdStory() {
 }
 
 const benefits = [
-  { Icon: WifiOff, title: 'Works offline', body: 'Recognition runs on the phone. Basement OPDs and rural branches work the same.' },
+  { Icon: WifiOff, title: 'Signs read offline', body: 'Sign reading runs on the phone, so basement OPDs and rural branches work the same. Staff can always tap a ready reply.' },
   { Icon: IndianRupee, title: 'Low-cost phones', body: 'Built for budget Android devices, not tablets or special hardware.' },
-  { Icon: ShieldCheck, title: 'Private by design', body: 'No video leaves the device. Nothing is recorded or uploaded.' },
+  { Icon: ShieldCheck, title: 'Private by design', body: 'Camera video never leaves the phone. Nothing is recorded or stored.' },
   { Icon: ArrowLeftRight, title: 'Truly two-way', body: 'Citizen to staff and staff to citizen, in one conversation.' },
 ]
 
@@ -194,9 +197,10 @@ export function Benefits() {
 }
 
 const langs = [
-  { code: 'EN', name: 'English', hello: 'Hello', line: 'Please sit and wait' },
-  { code: 'हि', name: 'हिन्दी', hello: 'नमस्ते', line: 'कृपया बैठकर इंतज़ार करें' },
-  { code: 'বা', name: 'বাংলা', hello: 'নমস্কার', line: 'অনুগ্রহ করে বসে অপেক্ষা করুন' },
+  // Copied verbatim from src/data/phrases.json (need_doctor, staff_sit_wait).
+  { code: 'EN', name: 'English', hello: 'I need a doctor', line: 'Please sit and wait' },
+  { code: 'हि', name: 'हिन्दी', hello: 'मुझे डॉक्टर चाहिए', line: 'कृपया बैठकर प्रतीक्षा करें' },
+  { code: 'বা', name: 'বাংলা', hello: 'আমার ডাক্তার দরকার', line: 'অনুগ্রহ করে বসুন এবং অপেক্ষা করুন' },
 ]
 
 export function Languages() {
@@ -213,8 +217,10 @@ export function Languages() {
                 <span className="grid size-11 place-items-center rounded-xl bg-navy text-base font-bold text-cream">{l.code}</span>
                 <span className="text-sm font-semibold text-muted">{l.name}</span>
               </div>
-              <p className="mt-8 text-4xl font-bold text-navy">{l.hello}</p>
-              <p className="mt-2 text-lg text-muted">{l.line}</p>
+              <p className="mt-7 text-xs font-bold uppercase tracking-wider text-teal">Patient signs, staff hears</p>
+              <p className="mt-1 text-[1.65rem] font-bold leading-tight text-navy">{l.hello}</p>
+              <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[#B8600F]">Staff says, patient sees</p>
+              <p className="mt-1 text-lg text-ink">{l.line}</p>
             </div>
           ))}
         </div>

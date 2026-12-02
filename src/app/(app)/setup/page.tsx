@@ -1,15 +1,15 @@
 'use client'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, Hospital, Landmark, Building2, Check, Volume2, TriangleAlert, PlayCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Hospital, Landmark, Building2, Volume2, TriangleAlert, PlayCircle } from 'lucide-react'
 import { useHasVoice } from '@/lib/voice'
 import { phrases, speak, type Lang } from '@/lib/engine'
 import { useSession, type Setting } from '@/lib/session'
 import { LogoMark } from '@/components/brand/Logo'
 
 const settings: { id: Setting; Icon: typeof Hospital; title: string; sub: string; ready: boolean }[] = [
-  { id: 'opd', Icon: Hospital, title: 'Hospital OPD', sub: 'Registration and OPD counters', ready: true },
-  { id: 'bank', Icon: Landmark, title: 'Bank branch', sub: 'Cash, passbook and KYC desks', ready: false },
-  { id: 'govt', Icon: Building2, title: 'Government office', sub: 'Certificates and service counters', ready: false },
+  { id: 'opd', Icon: Hospital, title: 'Hospital', sub: 'Registration and OPD counters', ready: true },
+  { id: 'bank', Icon: Landmark, title: 'Bank', sub: 'Cash, passbook and KYC desks', ready: false },
+  { id: 'govt', Icon: Building2, title: 'Govt office', sub: 'Certificates and service counters', ready: false },
 ]
 
 const langs: { id: Lang; glyph: string; name: string }[] = [
@@ -33,40 +33,29 @@ export default function Setup() {
         <span className="size-12" />
       </header>
 
-      <main className="flex-1 px-5 pb-36 pt-6">
+      <main className="flex-1 px-5 pb-32 pt-5">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal">Setup · once per counter</p>
-        <h1 className="mt-2 text-[2rem] font-extrabold leading-tight tracking-tight text-navy">Where is this phone?</h1>
+        <h1 className="mt-2 text-[1.75rem] font-extrabold leading-tight tracking-tight text-navy">Where is this phone?</h1>
 
-        <div role="radiogroup" aria-label="Setting" className="mt-6 space-y-3">
-          {settings.map(({ id, Icon, title, sub, ready }) => {
+        <div role="radiogroup" aria-label="Setting" className="mt-4 grid grid-cols-3 gap-3">
+          {settings.map(({ id, Icon, title, ready }) => {
             const on = setting === id
             return (
               <button
-                key={id} role="radio" aria-checked={on} disabled={!ready}
-                onClick={() => update({ setting: id })}
-                className={`flex w-full items-center gap-4 rounded-3xl border-2 bg-white p-4 text-left transition ${
-                  on ? 'border-navy shadow-soft' : 'border-transparent'} ${ready ? 'active:scale-[0.99]' : 'opacity-55'}`}
+                key={id} role="radio" aria-checked={on} disabled={!ready} onClick={() => update({ setting: id })}
+                className={`relative flex h-24 flex-col items-center justify-center gap-1.5 rounded-3xl border-2 transition ${
+                  on ? 'border-navy bg-navy text-cream shadow-soft' : 'border-transparent bg-white text-navy'} ${ready ? 'active:scale-[0.97]' : 'opacity-50'}`}
               >
-                <span className={`grid size-14 shrink-0 place-items-center rounded-2xl ${on ? 'bg-navy text-cream' : 'bg-navy/8 text-navy'}`}>
-                  <Icon className="size-7" />
-                </span>
-                <span className="flex-1">
-                  <span className="block text-lg font-bold text-navy">{title}</span>
-                  <span className="block text-sm text-muted">{ready ? sub : 'Coming after the OPD pilot'}</span>
-                </span>
-                {ready ? (
-                  <span className={`grid size-7 place-items-center rounded-full border-2 ${on ? 'border-teal bg-teal text-white' : 'border-navy/20'}`}>
-                    {on && <Check className="size-4" strokeWidth={3} />}
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-sand px-2.5 py-1 text-[11px] font-bold text-muted">Soon</span>
-                )}
+                <Icon className="size-7" />
+                <span className="text-sm font-semibold">{title}</span>
+                {!ready && <span className="absolute right-2 top-2 rounded-full bg-sand px-1.5 py-0.5 text-[10px] font-bold text-muted">Soon</span>}
               </button>
             )
           })}
         </div>
+        <p className="mt-2 text-sm text-muted">{settings.find((s) => s.id === setting)?.sub}. Bank and government counters come after the OPD pilot.</p>
 
-        <h2 className="mt-10 text-2xl font-extrabold tracking-tight text-navy">Staff language</h2>
+        <h2 className="mt-7 text-xl font-extrabold tracking-tight text-navy">Staff language</h2>
         <p className="mt-1 text-muted">What the staff hear and speak.</p>
 
         <div role="radiogroup" aria-label="Language" className="mt-4 grid grid-cols-3 gap-3">
@@ -75,7 +64,7 @@ export default function Setup() {
             return (
               <button
                 key={l.id} role="radio" aria-checked={on} onClick={() => update({ lang: l.id })}
-                className={`flex h-28 flex-col items-center justify-center gap-1 rounded-3xl border-2 transition active:scale-[0.97] ${
+                className={`flex h-24 flex-col items-center justify-center gap-1 rounded-3xl border-2 transition active:scale-[0.97] ${
                   on ? 'border-navy bg-navy text-cream shadow-soft' : 'border-transparent bg-white text-navy'}`}
               >
                 <span className="text-3xl font-bold leading-none">{l.glyph}</span>
@@ -105,8 +94,8 @@ export default function Setup() {
           </div>
         )}
 
-        <Link href="/demo" className="mt-6 flex items-center justify-center gap-2 py-3 font-semibold text-navy">
-          <PlayCircle className="size-5" /> No camera? Watch a 30-second demo
+        <Link href="/demo" className="mt-4 flex min-h-11 items-center justify-center gap-2 font-semibold text-navy">
+          <PlayCircle className="size-5" /> No camera? Watch the demo
         </Link>
       </main>
 
