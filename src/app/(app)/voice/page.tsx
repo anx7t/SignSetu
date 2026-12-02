@@ -11,7 +11,7 @@ type Heard = { phrase: Phrase | null; heard: string; why?: 'silent' | 'unsupport
 const LISTEN_MS = 10000 // give up and offer quick replies if nothing is heard
 
 // Common staff replies, offered as one-tap fallbacks when speech isn't matched.
-const quick = phrases.filter((p) => p.role === 'staff').slice(0, 4)
+const quick = phrases.filter((p) => p.role === 'staff')
 
 export default function Voice() {
   const [{ setting, lang }] = useSession()
@@ -111,7 +111,7 @@ function QuickPicks({ lang, onPick }: { lang: Lang; onPick: (id: string) => void
   return (
     <div className="mt-3 grid grid-cols-2 gap-3">
       {quick.map((p) => (
-        <button key={p.id} onClick={() => onPick(p.id)} className="min-h-16 rounded-2xl bg-white px-4 py-3 text-left text-base font-semibold leading-snug text-navy shadow-soft active:scale-[0.98]">
+        <button key={p.id} onClick={() => onPick(p.id)} className="min-h-16 rounded-2xl bg-white px-4 py-3 text-left odd:last:col-span-2 text-base font-semibold leading-snug text-navy shadow-soft active:scale-[0.98]">
           {p.text[lang]}
         </button>
       ))}

@@ -33,7 +33,7 @@ export function Hero() {
     <section className={`${wrap} grid items-center gap-14 pb-20 pt-10 md:grid-cols-[1.15fr_1fr] md:pt-20`}>
       <div>
         <span className="inline-flex items-center gap-2 rounded-full border border-navy/10 bg-white px-3.5 py-1.5 text-xs font-semibold text-navy shadow-soft">
-          <ArrowLeftRight className="size-3.5 text-teal" /> Indian Sign Language ⇄ Voice, offline
+          <ArrowLeftRight className="size-3.5 text-teal" /> Indian Sign Language ⇄ Voice, on the phone
         </span>
         <h1 className="mt-6 text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.035em] text-navy sm:text-6xl md:text-5xl lg:text-[4.1rem]">
           Every sign heard.
@@ -42,7 +42,7 @@ export function Hero() {
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
           SignSetu turns any phone on a hospital, bank or government counter into a live two-way interpreter
-          for deaf citizens. No interpreter, no internet, no waiting.
+          for deaf citizens. No interpreter to book, no waiting, and signs are read even without internet.
         </p>
         <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Link href="/setup" className="group inline-flex h-14 items-center justify-center gap-2.5 rounded-full bg-saffron px-8 text-lg font-bold text-navy shadow-[0_10px_30px_-10px_rgb(242_140_40/0.8)] transition hover:-translate-y-0.5">
@@ -53,7 +53,7 @@ export function Hero() {
           </a>
         </div>
         <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-muted">
-          {['Works offline', 'Runs on low-cost phones', 'English · हिन्दी · বাংলা'].map((t) => (
+          {['Signs read offline', 'Runs on low-cost phones', 'English · हिन्दी · বাংলা'].map((t) => (
             <li key={t} className="inline-flex items-center gap-1.5"><Check className="size-4 text-leaf" />{t}</li>
           ))}
         </ul>
@@ -136,7 +136,7 @@ export function OpdStory() {
         <div className="rounded-[2rem] bg-white p-5 shadow-soft sm:p-7">
           <div className="mb-5 flex items-center justify-between">
             <span className="inline-flex items-center gap-2 text-sm font-bold text-navy"><Hospital className="size-5 text-teal" /> OPD registration · 9:42 am</span>
-            <span className="rounded-full bg-leaf/10 px-2.5 py-1 text-xs font-bold text-leaf">Offline</span>
+            <span className="rounded-full bg-leaf/10 px-2.5 py-1 text-xs font-bold text-leaf">On-device</span>
           </div>
           <ul className="space-y-3">
             {convo.map((c, i) => {
@@ -160,9 +160,9 @@ export function OpdStory() {
 }
 
 const benefits = [
-  { Icon: WifiOff, title: 'Works offline', body: 'Recognition runs on the phone. Basement OPDs and rural branches work the same.' },
+  { Icon: WifiOff, title: 'Signs read offline', body: 'Sign reading runs on the phone, so basement OPDs and rural branches work the same. Staff can always tap a ready reply.' },
   { Icon: IndianRupee, title: 'Low-cost phones', body: 'Built for budget Android devices, not tablets or special hardware.' },
-  { Icon: ShieldCheck, title: 'Private by design', body: 'No video leaves the device. Nothing is recorded or uploaded.' },
+  { Icon: ShieldCheck, title: 'Private by design', body: 'Camera video never leaves the phone. Nothing is recorded or stored.' },
   { Icon: ArrowLeftRight, title: 'Truly two-way', body: 'Citizen to staff and staff to citizen, in one conversation.' },
 ]
 

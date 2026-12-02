@@ -11,7 +11,7 @@ Props: one Android phone on a stand, facing the "patient". Laptop mirroring the 
 
 ## 0:00 – 0:30 · Hook (Sayan)
 
-**[Sayan stands at the phone. Silence for two seconds. Then he signs "I need a doctor" in ISL, slowly, to the audience.]**
+**[Sayan stands at the phone. Silence for two seconds. Then Sayan signs "I need a doctor" in ISL, slowly, to the audience.]**
 
 > What did I just say?
 >
@@ -63,7 +63,7 @@ Props: one Android phone on a stand, facing the "patient". Laptop mirroring the 
 **Ankit:**
 > If the room is too noisy to speak, I tap a quick reply. Nothing ever gets stuck.
 
-> **If anything fails on stage:** don't debug. Ankit says *"Let me show you the full visit"* and taps **Play demo instead** (or opens `/demo`). The scripted 30-second visit runs by itself.
+> **If anything fails on stage:** don't debug. Ankit says *"Let me show you the full visit"* and taps **Play demo instead** (or opens `/demo`). The camera screen now offers that button by itself if the model is slow to load or fails. The scripted 30-second visit runs by itself.
 
 ## 3:30 – 4:15 · How it works (Ankit)
 
@@ -109,7 +109,7 @@ Props: one Android phone on a stand, facing the "patient". Laptop mirroring the 
 ## Before the finals: checklist
 
 - [ ] Ankit confirms every ⚠️ claim (accuracy, offline, privacy)
-- [ ] Fix the landing hero line "no internet" so it matches the offline answer above
+- [x] Fix the landing hero line "no internet" so it matches the offline answer above
 - [ ] Sign clips recorded and cached; test once in airplane mode
 - [ ] Demo phone: Hindi and Bengali voices installed (setup screen warns if missing)
 - [ ] Rehearse the demo three times with a stopwatch; it must finish by 3:30

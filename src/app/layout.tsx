@@ -9,7 +9,7 @@ const beng = Noto_Sans_Bengali({ subsets: ['bengali'], weight: ['400', '600'], v
 
 export const metadata: Metadata = {
   title: 'SignSetu: live ISL interpreter for any counter',
-  description: 'Every sign heard. Every word seen. A two-way Indian Sign Language interpreter that runs offline on a low-cost phone.',
+  description: 'Every sign heard. Every word seen. A two-way Indian Sign Language interpreter that reads signs on a low-cost phone, even offline.',
   applicationName: 'SignSetu',
 }
 

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Volume2, VolumeX, Mic, Hand, CameraOff, RotateCcw, Lock, Settings2, PlayCircle } from 'lucide-react'
+import { ArrowLeft, Volume2, VolumeX, Mic, Hand, CameraOff, RotateCcw, Lock, Settings2, PlayCircle, WifiOff } from 'lucide-react'
 import { startCamera, speak, type SignResult } from '@/lib/engine'
 import { useSession } from '@/lib/session'
 import { phraseIcon, settingLabel, urgent } from '@/lib/phraseMeta'
@@ -10,8 +10,12 @@ import { useWakeLock } from '@/lib/useWakeLock'
 
 const MIN_CONFIDENCE = 0.7 // below this we ask the patient to sign again instead of speaking a guess
 const REPEAT_MS = 4000 // the same sign held still is spoken once, not every frame
+const SLOW_MS = 12000 // first load downloads the hand model; on venue Wi-Fi offer the demo instead of a stuck spinner
 
-type Status = 'loading' | 'live' | 'denied' | 'nocamera' | 'insecure'
+// getUserMedia errors that mean "camera problem"; anything else is the sign reader failing to load.
+const CAMERA_ERRORS = ['NotFoundError', 'NotReadableError', 'OverconstrainedError', 'AbortError']
+
+type Status = 'loading' | 'live' | 'denied' | 'nocamera' | 'insecure' | 'engine'
 type Signal = 'none' | 'hand' | 'unsure'
 
 export default function Live() {
@@ -24,6 +28,7 @@ export default function Live() {
   const [earlier, setEarlier] = useState<SignResult[]>([])
   const [autoSpeak, setAutoSpeak] = useState(true)
   const [attempt, setAttempt] = useState(0)
+  const [slow, setSlow] = useState(false)
   const currentRef = useRef<SignResult | null>(null)
   const autoSpeakRef = useRef(autoSpeak)
   autoSpeakRef.current = autoSpeak
@@ -35,6 +40,15 @@ export default function Live() {
     let dead = false
     const last = { id: '', t: 0 }
     setStatus('loading')
+    setSlow(false)
+    const el = video.current
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_MS)
+    // If the engine fails after the camera opened, nothing else turns the camera off.
+    const releaseCamera = () => {
+      const s = el.srcObject as MediaStream | null
+      s?.getTracks().forEach((t) => t.stop())
+      el.srcObject = null
+    }
 
     startCamera(video.current, lang, (r) => {
       if (!r) return setSignal('none')
@@ -50,10 +64,16 @@ export default function Live() {
       setCurrent(r)
       if (autoSpeakRef.current) speak(r.text, lang)
     })
-      .then((s) => { if (dead) s(); else { stop = s; setStatus('live') } })
-      .catch((e: Error) => { if (!dead) setStatus(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'denied' : 'nocamera') })
+      .then((s) => { clearTimeout(slowTimer); if (dead) s(); else { stop = s; setStatus('live') } })
+      .catch((e: Error) => {
+        clearTimeout(slowTimer)
+        releaseCamera()
+        if (dead) return
+        const name = e?.name ?? ''
+        setStatus(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : CAMERA_ERRORS.includes(name) ? 'nocamera' : 'engine')
+      })
 
-    return () => { dead = true; stop?.() }
+    return () => { dead = true; clearTimeout(slowTimer); stop?.() }
   }, [ready, lang, attempt])
 
   const retry = () => setAttempt((n) => n + 1)
@@ -69,6 +89,11 @@ export default function Live() {
   )
   if (status === 'nocamera') return (
     <StateScreen Icon={CameraOff} title="No camera found" body="We couldn't start a camera on this device. Close other apps using the camera, then try again.">
+      {retryBtn}{demoLink}{setupLink}
+    </StateScreen>
+  )
+  if (status === 'engine') return (
+    <StateScreen Icon={WifiOff} title="Sign reader didn't load" body="The camera works, but the hand-reading model couldn't load. It downloads once, then works offline.">
       {retryBtn}{demoLink}{setupLink}
     </StateScreen>
   )
@@ -107,7 +132,15 @@ export default function Live() {
           {status === 'loading' ? (
             <div className="grid h-full place-items-center text-center text-white">
               <div><span className="mx-auto block size-10 animate-spin rounded-full border-4 border-white/25 border-t-saffron" />
-                <p className="mt-4 font-semibold">Starting camera…</p></div>
+                <p className="mt-4 font-semibold">Starting camera…</p>
+                {slow && (
+                  <div className="animate-rise mt-6">
+                    <p className="text-sm text-white/80">Taking longer than usual. The first start downloads the sign reader.</p>
+                    <Link href="/demo" className="pointer-events-auto mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 font-bold text-navy">
+                      <PlayCircle className="size-5" /> Play demo instead
+                    </Link>
+                  </div>
+                )}</div>
             </div>
           ) : (
             <>
