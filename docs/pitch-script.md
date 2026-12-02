@@ -58,7 +58,8 @@ Props: one Android phone on a stand, facing the "patient". Laptop mirroring the 
 
 > And now the patient sees my reply, as text and as a sign.
 
-**[Sayan signs "Thank you". The phone speaks it.]**
+**[Sayan signs "I need medicine". The phone speaks it.]**
+*[Uses a phrase that already has training samples. Switch back to "Thank you" only once thank_you is recorded and recognises reliably.]*
 
 **Ankit:**
 > If the room is too noisy to speak, I tap a quick reply. Nothing ever gets stuck.
