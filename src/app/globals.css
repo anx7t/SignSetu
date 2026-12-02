@@ -17,8 +17,11 @@
 
 html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
 body { background: var(--color-cream); color: var(--color-ink); }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
 button, a { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 
+.bg-dots { background-image: radial-gradient(rgb(27 42 107 / 0.09) 1px, transparent 1px); background-size: 22px 22px; }
 .tricolour { background: linear-gradient(90deg, var(--color-saffron) 0 33.33%, #fff 33.33% 66.66%, var(--color-leaf) 66.66%); }
 
 @keyframes rise { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
