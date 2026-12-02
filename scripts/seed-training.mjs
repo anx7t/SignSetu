@@ -22,7 +22,7 @@ function rng(seed) {
 
 const SAMPLES = 20   // samples per phrase
 const NOISE   = 0.06 // std-dev of cluster spread (small → tight, easy to classify)
-const DIM     = 42   // 21 landmarks × (x, y)
+const DIM     = 84   // 2 hands × 21 landmarks × (x, y)
 
 const entries = []
 
