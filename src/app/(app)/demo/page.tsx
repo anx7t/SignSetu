@@ -12,7 +12,7 @@ import { useWakeLock } from '@/lib/useWakeLock'
 // is missing from the engine are skipped, so this survives the real engine renaming phrases.
 const SCRIPT: [who: 'patient' | 'staff', id: string][] = [
   ['patient', 'appointment'], ['staff', 'staff_show_id'], ['patient', 'fever'],
-  ['patient', 'feel_dizzy'], ['staff', 'staff_sit_wait'], ['patient', 'thank_you'],
+  ['patient', 'headache'], ['staff', 'staff_sit_wait'], ['patient', 'need_water'],
 ]
 const DETECT_MS = 1500 // "reading sign…" / "staff speaking…"
 const SHOW_MS = 3800 // result on screen, spoken aloud

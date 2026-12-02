@@ -15,5 +15,6 @@ const icons: Record<string, LucideIcon> = {
 }
 
 export const phraseIcon = (id: string): LucideIcon => icons[id] ?? MessageSquare
-export const urgent = (id: string) => id === 'need_help'
+export const urgent = (id: string) =>
+  ['need_help', 'need_doctor', 'pain_here'].includes(id)
 export const settingLabel = { opd: 'Hospital OPD', bank: 'Bank branch', govt: 'Govt office' } as const
