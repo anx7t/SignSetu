@@ -13,7 +13,7 @@ A two-way Indian Sign Language ⇄ voice interpreter built as a Progressive Web 
 | Patient → Doctor | Patient shows an ISL hand sign to the camera. The app recognises the gesture and speaks the phrase aloud to the doctor. |
 | Doctor → Patient | Doctor speaks into the microphone. The app matches the speech to a known phrase and displays the ISL sign video to the patient. |
 
-Supports **English, Hindi, and Bengali**. Works fully offline after the first load (PWA with service worker caching).
+Supports **English, Hindi, and Bengali**. After the first load, sign → voice works fully offline (PWA with service worker caching). Voice → sign uses the browser's speech recognition, which needs internet; staff quick replies work offline.
 
 ---
 
