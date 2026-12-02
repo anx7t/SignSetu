@@ -7,7 +7,7 @@ import phrases from '@/data/phrases.json'
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
 const MODEL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
-const CAPTURE_MS  = 2000
+const CAPTURE_MS  = 15000
 const MIN_FRAMES  = 5
 const TARGET      = 20
 const STABLE_BUF  = 20
@@ -21,6 +21,8 @@ function variance(arr: number[]): number {
   const m = arr.reduce((s, v) => s + v, 0) / arr.length
   return arr.reduce((s, v) => s + (v - m) ** 2, 0) / arr.length
 }
+
+export const RECORD_ROOT_CLASS = 'min-h-screen bg-zinc-950 text-zinc-100 p-4 font-mono text-sm'
 
 export default function RecordClient() {
   const videoRef  = useRef<HTMLVideoElement>(null)
@@ -94,10 +96,10 @@ export default function RecordClient() {
 
         const vision = await FilesetResolver.forVisionTasks(WASM)
         const hl = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
+          baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
           runningMode: 'IMAGE',  // fresh detection every frame — more reliable for two hands than VIDEO tracking
           numHands: 2,
-          minHandDetectionConfidence: 0.4,
+          minHandDetectionConfidence: 0.2,
         })
         if (!alive) return void hl.close()
         ls.hl = hl
@@ -137,15 +139,13 @@ export default function RecordClient() {
           const ctx = canvas.getContext('2d')!
           ctx.clearRect(0, 0, canvas.width, canvas.height)
 
-          const HAND_COLORS = ['#00ff88', '#00ccff']
+          const HAND_COLOR = '#00ff88'
           let drawnHands = 0
           for (let hi = 0; hi < landmarks.length; hi++) {
             const lms = landmarks[hi]
-            const wrist = lms[0]
-            // Skip phantom detections: wrist must exist and be somewhere real in frame
-            if (!wrist || (wrist.x < 0.01 && wrist.y < 0.01)) continue
+            if (!lms?.length) continue
             drawnHands++
-            const col = HAND_COLORS[hi % 2]
+            const col = HAND_COLOR
             ctx.strokeStyle = col
             ctx.lineWidth = 2
             for (const conn of HAND_CONNECTIONS) {
@@ -172,7 +172,7 @@ export default function RecordClient() {
             const w = landmarks[hi]?.[0]
             if (!w) continue
             ctx.font = `${Math.round(canvas.height * 0.04)}px monospace`
-            ctx.fillStyle = HAND_COLORS[hi % 2]
+            ctx.fillStyle = HAND_COLOR
             ctx.fillText(`H${hi}:(${w.x.toFixed(2)},${w.y.toFixed(2)})`, 8, canvas.height * (0.12 + hi * 0.07))
           }
 
@@ -277,7 +277,7 @@ export default function RecordClient() {
       if (e.repeat) return
       if (e.code === 'Space') {
         e.preventDefault()
-        startRecord()
+        if (ls.recording) stopRecordRef.current(); else startRecord()
       } else if (e.code === 'ArrowRight' && !ls.recording) {
         e.preventDefault()
         advancePhrase(1)
@@ -289,14 +289,9 @@ export default function RecordClient() {
         skipToNext()
       }
     }
-    const up = (e: KeyboardEvent) => {
-      if (e.code === 'Space') stopRecordRef.current()
-    }
     window.addEventListener('keydown', down)
-    window.addEventListener('keyup',   up)
     return () => {
       window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup',   up)
     }
   }, [startRecord, advancePhrase, skipToNext, ls])
 
@@ -305,7 +300,7 @@ export default function RecordClient() {
   const totalDone    = Object.values(counts).filter(n => n >= TARGET).length
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-4 font-mono text-sm">
+    <div className={RECORD_ROOT_CLASS}>
       <div className="max-w-5xl mx-auto space-y-4">
         <div className="flex items-center justify-between">
           <h1 className="font-bold tracking-tight">ISL sample recorder</h1>
@@ -402,11 +397,8 @@ export default function RecordClient() {
             {!autoMode && (
               <div>
                 <button
-                  onMouseDown={startRecord}
-                  onMouseUp={stopRecord}
-                  onTouchStart={e => { e.preventDefault(); startRecord() }}
-                  onTouchEnd={stopRecord}
-                  disabled={disabled}
+                  onClick={recording ? stopRecord : startRecord}
+                  disabled={!recording && disabled}
                   className={`w-full py-5 rounded-xl font-bold tracking-widest select-none transition-transform ${
                     recording
                       ? 'bg-red-700 text-white scale-95'
@@ -415,10 +407,10 @@ export default function RecordClient() {
                       : 'bg-zinc-900 text-zinc-700 cursor-not-allowed'
                   }`}
                 >
-                  {recording ? '● REC' : 'HOLD TO RECORD'}
+                  {recording ? '● STOP' : 'START RECORDING'}
                 </button>
                 <p className="text-center text-xs text-zinc-700 mt-1">
-                  or hold Space · {CAPTURE_MS / 1000}s window
+                  or press Space · auto-stops at {CAPTURE_MS / 1000}s
                 </p>
               </div>
             )}

@@ -5,6 +5,6 @@ import RecordClient from './RecordClient'
 export default function RecordPage() {
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
-  if (!mounted) return <div className="min-h-screen bg-zinc-950" />
+  if (!mounted) return null
   return <RecordClient />
 }
