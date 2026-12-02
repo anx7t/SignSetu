@@ -97,13 +97,13 @@ export default function RecordClient() {
           baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
           runningMode: 'IMAGE',  // fresh detection every frame — more reliable for two hands than VIDEO tracking
           numHands: 2,
-          minHandDetectionConfidence: 0.1,
+          minHandDetectionConfidence: 0.4,
         })
         if (!alive) return void hl.close()
         ls.hl = hl
 
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false,
         })
         if (!alive) return void stream.getTracks().forEach(t => t.stop())
@@ -138,8 +138,13 @@ export default function RecordClient() {
           ctx.clearRect(0, 0, canvas.width, canvas.height)
 
           const HAND_COLORS = ['#00ff88', '#00ccff']
+          let drawnHands = 0
           for (let hi = 0; hi < landmarks.length; hi++) {
             const lms = landmarks[hi]
+            const wrist = lms[0]
+            // Skip phantom detections: wrist must exist and be somewhere real in frame
+            if (!wrist || (wrist.x < 0.01 && wrist.y < 0.01)) continue
+            drawnHands++
             const col = HAND_COLORS[hi % 2]
             ctx.strokeStyle = col
             ctx.lineWidth = 2
@@ -159,10 +164,17 @@ export default function RecordClient() {
             }
           }
 
-          // Hand count debug overlay — green = both hands found, red = only one
-          ctx.font = `bold ${Math.round(canvas.height * 0.06)}px monospace`
-          ctx.fillStyle = nHands >= 2 ? '#00ff88' : '#ff4444'
-          ctx.fillText(`${nHands} hand${nHands !== 1 ? 's' : ''}`, 8, canvas.height * 0.08)
+          // Debug overlay: hand count + wrist coords per hand
+          ctx.font = `bold ${Math.round(canvas.height * 0.055)}px monospace`
+          ctx.fillStyle = drawnHands >= 2 ? '#00ff88' : '#ff4444'
+          ctx.fillText(`${drawnHands}/${nHands} hands`, 8, canvas.height * 0.07)
+          for (let hi = 0; hi < landmarks.length; hi++) {
+            const w = landmarks[hi]?.[0]
+            if (!w) continue
+            ctx.font = `${Math.round(canvas.height * 0.04)}px monospace`
+            ctx.fillStyle = HAND_COLORS[hi % 2]
+            ctx.fillText(`H${hi}:(${w.x.toFixed(2)},${w.y.toFixed(2)})`, 8, canvas.height * (0.12 + hi * 0.07))
+          }
 
           // Build 42-landmark two-hand frame (left=0-20, right=21-41)
           const buildFrame = (): Lm[] => {
