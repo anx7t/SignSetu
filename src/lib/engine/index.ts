@@ -14,9 +14,12 @@ export const startCamera: (
 
 export const speak: (text: string, lang: Lang) => void = eng.speak
 
+export type ListenError = 'denied' | 'failed'
+
 export const listen: (
   lang: Lang,
   onPhrase: (p: Phrase | null, heard: string) => void,
+  onError?: (reason: ListenError) => void,
 ) => () => void = eng.listen
 
 export const phrases: Phrase[] = eng.phrases
