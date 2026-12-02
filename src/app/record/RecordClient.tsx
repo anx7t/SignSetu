@@ -46,6 +46,7 @@ export default function RecordClient() {
   const [recording, setRecording] = useState(false)
   const [progress,  setProgress]  = useState(0)
   const [hasHand,   setHasHand]   = useState(false)
+  const [handCount, setHandCount] = useState(0)
   const [autoMode,  setAutoMode]  = useState(false)
   const [msg,       setMsg]       = useState<string | null>('Loading model…')
 
@@ -94,11 +95,9 @@ export default function RecordClient() {
         const vision = await FilesetResolver.forVisionTasks(WASM)
         const hl = await HandLandmarker.createFromOptions(vision, {
           baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
-          runningMode: 'VIDEO',
+          runningMode: 'IMAGE',  // fresh detection every frame — more reliable for two hands than VIDEO tracking
           numHands: 2,
-          minHandDetectionConfidence: 0.4,  // lower = detects second hand more readily
-          minHandPresenceConfidence:  0.4,
-          minTrackingConfidence:      0.4,
+          minHandDetectionConfidence: 0.1,
         })
         if (!alive) return void hl.close()
         ls.hl = hl
@@ -128,21 +127,42 @@ export default function RecordClient() {
           if (!video || video.readyState < 2) return
 
           const ts = performance.now()
-          const result = ls.hl!.detectForVideo(video, ts)
+          const result = ls.hl!.detect(video)
           const { landmarks, handedness: detected } = result
           const nHands = landmarks.length
           setHasHand(nHands > 0)
+          setHandCount(nHands)
 
-          // Draw all detected hands (green skeleton on each)
+          // Draw all detected hands manually — bypasses DrawingUtils, different colour per hand
           const ctx = canvas.getContext('2d')!
           ctx.clearRect(0, 0, canvas.width, canvas.height)
-          for (const lms of landmarks) {
-            if (!ls.draw) continue
-            ls.draw.drawConnectors(lms, HAND_CONNECTIONS, {
-              color: '#00ff88', lineWidth: 2,
-            })
-            ls.draw.drawLandmarks(lms, { color: '#ff0066', radius: 3 })
+
+          const HAND_COLORS = ['#00ff88', '#00ccff']
+          for (let hi = 0; hi < landmarks.length; hi++) {
+            const lms = landmarks[hi]
+            const col = HAND_COLORS[hi % 2]
+            ctx.strokeStyle = col
+            ctx.lineWidth = 2
+            for (const conn of HAND_CONNECTIONS) {
+              const a = lms[conn.start], b = lms[conn.end]
+              if (!a || !b) continue
+              ctx.beginPath()
+              ctx.moveTo(a.x * canvas.width, a.y * canvas.height)
+              ctx.lineTo(b.x * canvas.width, b.y * canvas.height)
+              ctx.stroke()
+            }
+            ctx.fillStyle = col
+            for (const lm of lms) {
+              ctx.beginPath()
+              ctx.arc(lm.x * canvas.width, lm.y * canvas.height, 4, 0, 2 * Math.PI)
+              ctx.fill()
+            }
           }
+
+          // Hand count debug overlay — green = both hands found, red = only one
+          ctx.font = `bold ${Math.round(canvas.height * 0.06)}px monospace`
+          ctx.fillStyle = nHands >= 2 ? '#00ff88' : '#ff4444'
+          ctx.fillText(`${nHands} hand${nHands !== 1 ? 's' : ''}`, 8, canvas.height * 0.08)
 
           // Build 42-landmark two-hand frame (left=0-20, right=21-41)
           const buildFrame = (): Lm[] => {
@@ -346,24 +366,25 @@ export default function RecordClient() {
             <div className="flex items-center gap-2">
               <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${hasHand ? 'bg-green-400' : 'bg-zinc-700'}`} />
               <span className={hasHand ? 'text-zinc-300' : 'text-zinc-600'}>
-                {hasHand ? `Hand detected (${recording ? 'recording…' : 'show 1 or 2'})` : 'No hand in frame'}
+                {hasHand ? `${handCount} hand${handCount !== 1 ? 's' : ''} detected${recording ? ' — recording…' : ''}` : 'No hand in frame'}
               </span>
             </div>
 
             {/* Auto-capture toggle */}
-            <div className="flex items-center gap-3 select-none" onClick={() => setAutoMode(m => !m)}>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={autoMode}
-                className={`w-10 h-5 rounded-full relative flex-shrink-0 transition-colors cursor-pointer ${autoMode ? 'bg-green-600' : 'bg-zinc-700'}`}
-              >
+            <label className="flex items-center gap-3 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={autoMode}
+                onChange={() => setAutoMode(m => !m)}
+                className="sr-only"
+              />
+              <div className={`w-10 h-5 rounded-full relative flex-shrink-0 transition-colors ${autoMode ? 'bg-green-600' : 'bg-zinc-700'}`}>
                 <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform ${autoMode ? 'translate-x-5' : ''}`} />
-              </button>
-              <span className="text-xs text-zinc-400 cursor-pointer">
+              </div>
+              <span className="text-xs text-zinc-400">
                 Auto-capture <span className="text-zinc-600">(hold hand steady {AUTO_DELAY / 1000}s)</span>
               </span>
-            </div>
+            </label>
 
             {/* Manual record button */}
             {!autoMode && (
