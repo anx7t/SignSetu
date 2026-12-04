@@ -11,9 +11,10 @@ const entries: TrainingEntry[] =
 
 // ── tuning constants ──────────────────────────────────────────────────────────
 const K = 5           // nearest neighbours
-const DIST_MAX = 2.0  // L2 ceiling: beyond this a frame matches no known sign
+const DIST_MAX = 1.8  // L2 ceiling: beyond this a frame matches no known sign
+const MARGIN = 0.15   // the runner-up sign must be this much farther, else too confusable → null
 const WIN = 16        // smoothing window (frames)
-const WIN_RATIO = 0.5 // fraction of window that must agree to emit a result
+const WIN_RATIO = 0.6 // fraction of window that must agree to emit a result
 const CONF_MIN = 0.6  // confidence reported when agreement is exactly WIN_RATIO
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -35,13 +36,21 @@ function knn(vec: number[]): string | null {
   const ranked = entries
     .map(e => ({ phraseId: e.phraseId, dist: l2(vec, e.vector) }))
     .sort((a, b) => a.dist - b.dist)
-    .slice(0, K)
 
   if (ranked[0].dist > DIST_MAX) return null
 
   const votes: Record<string, number> = {}
-  for (const { phraseId } of ranked) votes[phraseId] = (votes[phraseId] ?? 0) + 1
-  return Object.entries(votes).sort((a, b) => b[1] - a[1])[0][0]
+  for (const { phraseId } of ranked.slice(0, K)) votes[phraseId] = (votes[phraseId] ?? 0) + 1
+  const winner = Object.entries(votes).sort((a, b) => b[1] - a[1])[0][0]
+
+  // Confusion guard: the nearest exemplar of any *other* sign must be clearly
+  // farther than the winner's. If two signs are near-tied, stay silent rather
+  // than confidently emit the wrong one.
+  const winnerNear = ranked.find(r => r.phraseId === winner)!.dist
+  const otherNear = ranked.find(r => r.phraseId !== winner)
+  if (otherNear && otherNear.dist - winnerNear < MARGIN) return null
+
+  return winner
 }
 
 class Smoother {
