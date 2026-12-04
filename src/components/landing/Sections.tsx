@@ -301,13 +301,20 @@ export function Cta() {
             <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.025em] text-navy sm:text-4xl">See it work in under a minute.</h2>
             <p className="mt-3 text-lg text-navy/80">Open SignSetu on any phone with a camera. No install, no account.</p>
           </div>
-          <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-            <Link href="/setup" className="inline-flex h-14 whitespace-nowrap items-center justify-center gap-2.5 rounded-full bg-navy px-8 text-lg font-bold text-cream transition hover:bg-navy-deep">
-              <Play className="size-5 fill-cream" /> Try the demo
-            </Link>
-            <Link href="/demo" className="inline-flex h-14 whitespace-nowrap items-center justify-center gap-2 rounded-full border-2 border-navy/20 px-6 font-bold text-navy transition hover:border-navy/40">
-              No camera? Watch it
-            </Link>
+          <div className="flex shrink-0 flex-col items-start gap-6 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-3">
+              <Link href="/setup" className="inline-flex h-14 whitespace-nowrap items-center justify-center gap-2.5 rounded-full bg-navy px-8 text-lg font-bold text-cream transition hover:bg-navy-deep">
+                <Play className="size-5 fill-cream" /> Try the demo
+              </Link>
+              <Link href="/demo" className="inline-flex h-14 whitespace-nowrap items-center justify-center gap-2 rounded-full border-2 border-navy/20 px-6 font-bold text-navy transition hover:border-navy/40">
+                No camera? Watch it
+              </Link>
+            </div>
+            <figure className="flex flex-col items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/qr.svg" alt="QR code linking to signsetu-hazel.vercel.app" width={136} height={136} className="size-[136px] rounded-2xl bg-white p-1.5 shadow-lg" />
+              <figcaption className="text-xs font-bold uppercase tracking-[0.12em] text-navy/80">Scan to open</figcaption>
+            </figure>
           </div>
         </div>
       </div>
