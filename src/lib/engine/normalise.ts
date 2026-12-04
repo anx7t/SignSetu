@@ -23,15 +23,27 @@ export function normaliseFrame(lms42: Lm2[]): number[] {
   return [...lv, ...rv]
 }
 
-// Collapse a sequence of two-hand frames into a single mean-pose vector (84-dim).
-// Each frame must have 42 landmarks: indices 0-20 = left, 21-41 = right, zeros for missing hand.
-export function meanPoseVector(
-  frames: { x: number; y: number; z: number }[][],
-): number[] {
-  const n = frames.length
-  const mean = frames[0].map((_, i) => ({
-    x: frames.reduce((s, f) => s + f[i].x, 0) / n,
-    y: frames.reduce((s, f) => s + f[i].y, 0) / n,
-  }))
-  return normaliseFrame(mean)
+// Pad a frame to a full 42-landmark two-hand frame. Legacy single-hand
+// recordings have only 21 landmarks; the missing hand becomes zeros (absent).
+function padFrame(frame: Lm2[]): Lm2[] {
+  if (frame.length >= 42) return frame
+  return [...frame, ...Array.from({ length: 42 - frame.length }, () => ({ x: 0, y: 0 }))]
+}
+
+// How many per-frame exemplars to keep per recorded clip. Most ISL signs have
+// motion, so collapsing a clip to one averaged pose loses the hand's trajectory
+// and barely matches any single live frame. Keeping a few evenly-spaced frames
+// lets a live frame match whichever moment of the sign it lands on.
+export const EXEMPLARS_PER_CLIP = 6
+
+// Turn a recorded clip (sequence of frames) into up to EXEMPLARS_PER_CLIP
+// normalised 84-dim vectors, sampled evenly across the clip.
+export function clipExemplars(frames: Lm2[][]): number[][] {
+  const padded = frames.map(padFrame)
+  const n = Math.min(EXEMPLARS_PER_CLIP, padded.length)
+  const out: number[][] = []
+  for (let i = 0; i < n; i++) {
+    out.push(normaliseFrame(padded[Math.floor((i * padded.length) / n)]))
+  }
+  return out
 }
