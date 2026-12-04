@@ -34,13 +34,24 @@ function normaliseFrame(lms42) {
   return [...lv, ...rv]
 }
 
-function meanPoseVector(frames) {
-  const n = frames.length
-  const mean = frames[0].map((_, i) => ({
-    x: frames.reduce((s, f) => s + f[i].x, 0) / n,
-    y: frames.reduce((s, f) => s + f[i].y, 0) / n,
-  }))
-  return normaliseFrame(mean)
+// Pad legacy single-hand frames (21 landmarks) to a full 42-landmark frame.
+function padFrame(frame) {
+  if (frame.length >= 42) return frame
+  return [...frame, ...Array.from({ length: 42 - frame.length }, () => ({ x: 0, y: 0 }))]
+}
+
+const EXEMPLARS_PER_CLIP = 6
+
+// Expand a recorded clip into up to EXEMPLARS_PER_CLIP normalised vectors,
+// sampled evenly across the clip (signs have motion — one averaged pose is lossy).
+function clipExemplars(frames) {
+  const padded = frames.map(padFrame)
+  const n = Math.min(EXEMPLARS_PER_CLIP, padded.length)
+  const out = []
+  for (let i = 0; i < n; i++) {
+    out.push(normaliseFrame(padded[Math.floor((i * padded.length) / n)]))
+  }
+  return out
 }
 
 let files
@@ -67,7 +78,7 @@ for (const f of files) {
     )
     for (const frames of samples) {
       if (Array.isArray(frames) && frames.length) {
-        entries.push({ phraseId, vector: meanPoseVector(frames) })
+        for (const vector of clipExemplars(frames)) entries.push({ phraseId, vector })
       }
     }
   } catch {

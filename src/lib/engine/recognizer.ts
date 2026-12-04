@@ -11,10 +11,10 @@ const entries: TrainingEntry[] =
 
 // ── tuning constants ──────────────────────────────────────────────────────────
 const K = 5           // nearest neighbours
-const DIST_MAX = 2.0  // L2 threshold for 84-dim two-hand vectors
-const CONF_MIN = 0.5  // minimum confidence to emit a result
-const WIN = 20        // smoothing window (frames)
-const WIN_RATIO = 0.6 // fraction of window that must agree
+const DIST_MAX = 2.0  // L2 ceiling: beyond this a frame matches no known sign
+const WIN = 16        // smoothing window (frames)
+const WIN_RATIO = 0.5 // fraction of window that must agree to emit a result
+const CONF_MIN = 0.6  // confidence reported when agreement is exactly WIN_RATIO
 // ─────────────────────────────────────────────────────────────────────────────
 
 // 21 zero landmarks used when a hand is not detected
@@ -26,7 +26,10 @@ function l2(a: number[], b: number[]): number {
   return Math.sqrt(s)
 }
 
-function knn(vec: number[]): { phraseId: string; confidence: number } | null {
+// Nearest-neighbour vote for a single frame. Training holds several per-frame
+// exemplars per sign, so a live frame is matched against actual poses, not an
+// averaged blob. Returns null when the closest exemplar is too far to trust.
+function knn(vec: number[]): string | null {
   if (!entries.length) return null
 
   const ranked = entries
@@ -34,20 +37,20 @@ function knn(vec: number[]): { phraseId: string; confidence: number } | null {
     .sort((a, b) => a.dist - b.dist)
     .slice(0, K)
 
+  if (ranked[0].dist > DIST_MAX) return null
+
   const votes: Record<string, number> = {}
   for (const { phraseId } of ranked) votes[phraseId] = (votes[phraseId] ?? 0) + 1
-
-  const [winner, winVotes] = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]
-  const confidence =
-    (winVotes / K) * Math.max(0, 1 - ranked[0].dist / DIST_MAX)
-
-  return confidence >= CONF_MIN ? { phraseId: winner, confidence } : null
+  return Object.entries(votes).sort((a, b) => b[1] - a[1])[0][0]
 }
 
 class Smoother {
   private buf: (string | null)[] = []
 
-  push(id: string | null): string | null {
+  // Returns the phrase that dominates the recent window, with a confidence
+  // from how strongly it dominates. A jittery or unknown gesture never forms a
+  // majority, so this stays null — the honest "not sure" case.
+  push(id: string | null): { phraseId: string; confidence: number } | null {
     this.buf.push(id)
     if (this.buf.length > WIN) this.buf.shift()
     if (this.buf.length < WIN >> 1) return null
@@ -56,7 +59,16 @@ class Smoother {
     for (const p of this.buf) if (p) counts[p] = (counts[p] ?? 0) + 1
 
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]
-    return top && top[1] / this.buf.length >= WIN_RATIO ? top[0] : null
+    if (!top) return null
+
+    const frac = top[1] / this.buf.length
+    if (frac < WIN_RATIO) return null
+
+    const confidence = Math.min(
+      1,
+      CONF_MIN + ((frac - WIN_RATIO) / (1 - WIN_RATIO)) * (1 - CONF_MIN),
+    )
+    return { phraseId: top[0], confidence }
   }
 }
 
@@ -79,18 +91,16 @@ export function createClassifier(): (
 
     // Build 42-landmark two-hand frame then normalise → 84-dim vector.
     const vec = normaliseFrame([...lh, ...rh])
-    const raw = knn(vec)
-    const smoothed = smoother.push(raw?.phraseId ?? null)
-    if (!smoothed) return null
+    const result = smoother.push(knn(vec))
+    if (!result) return null
 
-    const phrase = phrasesData.find(p => p.id === smoothed)
+    const phrase = phrasesData.find(p => p.id === result.phraseId)
     if (!phrase) return null
 
-    const confidence = raw?.phraseId === smoothed ? raw.confidence : CONF_MIN
     return {
-      phraseId: smoothed,
+      phraseId: result.phraseId,
       text: (phrase.text as Record<Lang, string>)[lang],
-      confidence,
+      confidence: result.confidence,
     }
   }
 }
