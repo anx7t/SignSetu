@@ -8,7 +8,7 @@ import { phraseIcon, settingLabel, urgent } from '@/lib/phraseMeta'
 import { StateScreen } from '@/components/app/StateScreen'
 import { useWakeLock } from '@/lib/useWakeLock'
 
-const MIN_CONFIDENCE = 0.7 // below this we ask the patient to sign again instead of speaking a guess
+const MIN_CONFIDENCE = 0.6 // below this we ask the patient to sign again instead of speaking a guess
 const REPEAT_MS = 4000 // the same sign held still is spoken once, not every frame
 const SLOW_MS = 12000 // first load downloads the hand model; on venue Wi-Fi offer the demo instead of a stuck spinner
 

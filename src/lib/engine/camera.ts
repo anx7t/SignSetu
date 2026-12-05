@@ -7,6 +7,7 @@ import {
 export type LandmarkFrame = {
   landmarks: NormalizedLandmark[][]
   handedness: string[]   // parallel to landmarks: "Left" | "Right" per detected hand
+  aspect: number         // frame width / height — lets normalisation undo per-axis distortion
 }
 
 const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
@@ -76,6 +77,7 @@ export async function startCameraStream(
         onFrame({
           landmarks: result.landmarks,
           handedness: result.handedness.map(h => h[0].categoryName),
+          aspect: (video.videoWidth || 640) / (video.videoHeight || 480),
         })
       } else {
         onFrame(null)

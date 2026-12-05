@@ -11,8 +11,8 @@ const entries: TrainingEntry[] =
 
 // ── tuning constants ──────────────────────────────────────────────────────────
 const K = 5           // nearest neighbours
-const DIST_MAX = 1.8  // L2 ceiling: beyond this a frame matches no known sign
-const MARGIN = 0.15   // the runner-up sign must be this much farther, else too confusable → null
+const DIST_MAX = 2.2  // L2 ceiling: beyond this a frame matches no known sign
+const MARGIN = 0.07   // the runner-up sign must be this much farther, else too confusable → null
 const WIN = 16        // smoothing window (frames)
 const WIN_RATIO = 0.6 // fraction of window that must agree to emit a result
 const CONF_MIN = 0.6  // confidence reported when agreement is exactly WIN_RATIO
@@ -89,7 +89,7 @@ export function createClassifier(): (
 ) => SignResult | null {
   const smoother = new Smoother()
 
-  return function classify({ landmarks, handedness }, lang): SignResult | null {
+  return function classify({ landmarks, handedness, aspect }, lang): SignResult | null {
     if (!landmarks.length) return null
 
     // Sort detected hands into fixed left/right slots; missing hand → zeros.
@@ -98,8 +98,10 @@ export function createClassifier(): (
     const lh = leftIdx  >= 0 ? landmarks[leftIdx]  : ZERO21
     const rh = rightIdx >= 0 ? landmarks[rightIdx] : ZERO21
 
-    // Build 42-landmark two-hand frame then normalise → 84-dim vector.
-    const vec = normaliseFrame([...lh, ...rh])
+    // Build 42-landmark two-hand frame then normalise → 84-dim vector. Passing
+    // the live aspect ratio keeps the vector in the same space as the training
+    // exemplars, which were captured at a different resolution.
+    const vec = normaliseFrame([...lh, ...rh], aspect)
     const result = smoother.push(knn(vec))
     if (!result) return null
 

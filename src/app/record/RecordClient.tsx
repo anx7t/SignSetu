@@ -51,6 +51,7 @@ export default function RecordClient() {
   const [handCount, setHandCount] = useState(0)
   const [autoMode,  setAutoMode]  = useState(false)
   const [msg,       setMsg]       = useState<string | null>('Loading model…')
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => { ls.phraseId = phraseId },   [phraseId,  ls])
   useEffect(() => { ls.autoMode = autoMode },   [autoMode,  ls])
@@ -58,9 +59,16 @@ export default function RecordClient() {
 
   useEffect(() => {
     fetch('/api/record')
-      .then(r => r.json())
+      .then(async r => {
+        if (!r.ok) throw new Error(
+          r.status === 403
+            ? 'Recording is dev-only — run `npm run dev` and open http://localhost:3000/record'
+            : `could not load counts (HTTP ${r.status})`,
+        )
+        return r.json()
+      })
       .then(d => setCounts(d.counts ?? {}))
-      .catch(() => {})
+      .catch((e: Error) => setSaveError(e.message))
   }, [])
 
   const stopRecord = useCallback(() => {
@@ -72,14 +80,32 @@ export default function RecordClient() {
     if (frames.length < MIN_FRAMES) return
 
     const pid = ls.phraseId
+    const video = videoRef.current
+    const aspect = video && video.videoHeight ? video.videoWidth / video.videoHeight : undefined
     fetch('/api/record', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ phraseId: pid, frames }),
+      body: JSON.stringify({ phraseId: pid, frames, aspect }),
     })
-      .then(r => r.json())
-      .then(d => setCounts(c => ({ ...c, [pid]: d.count })))
-      .catch(console.error)
+      .then(async r => {
+        // The API fails silently otherwise: a 403 (devGuard in production, where
+        // the filesystem is read-only) or 400 still parses as JSON, so without
+        // checking r.ok the count would be set to undefined with no sign of error.
+        if (!r.ok) {
+          const detail = await r.json().catch(() => ({}))
+          throw new Error(
+            r.status === 403
+              ? 'Recording is dev-only — run `npm run dev` and use http://localhost:3000/record'
+              : (detail as { error?: string }).error ?? `save failed (HTTP ${r.status})`,
+          )
+        }
+        return r.json()
+      })
+      .then(d => {
+        setCounts(c => ({ ...c, [pid]: d.count }))
+        setSaveError(null)
+      })
+      .catch((e: Error) => setSaveError(e.message))
   }, [ls])
 
   const stopRecordRef = useRef(stopRecord)
@@ -105,7 +131,9 @@ export default function RecordClient() {
         ls.hl = hl
 
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+          // Match /live (camera.ts) exactly: 640×480 (4:3). Recording at a
+          // different resolution distorts landmarks per-axis and breaks matching.
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false,
         })
         if (!alive) return void stream.getTracks().forEach(t => t.stop())
@@ -306,6 +334,13 @@ export default function RecordClient() {
           <h1 className="font-bold tracking-tight">ISL sample recorder</h1>
           <span className="text-xs text-zinc-600">dev only · /record</span>
         </div>
+
+        {saveError && (
+          <div className="flex items-start justify-between gap-3 rounded-lg border border-red-900 bg-red-950/60 px-3 py-2 text-xs text-red-300">
+            <span>⚠ {saveError}</span>
+            <button onClick={() => setSaveError(null)} className="shrink-0 text-red-500 hover:text-red-300">dismiss</button>
+          </div>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-[640px_1fr]">
           {/* Camera */}
