@@ -17,7 +17,7 @@ export default function SessionCreate() {
       </div>
       <h1 className="text-3xl font-extrabold text-navy">Two-way session</h1>
       <p className="mt-3 max-w-xs text-center text-muted">
-        Start a session on staff's device, then share the code with the patient so
+        Start a session on staff&apos;s device, then share the code with the patient so
         they can sign on their own screen.
       </p>
       <button
