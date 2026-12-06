@@ -114,10 +114,10 @@ export default function Setup() {
       <div className="fixed inset-x-0 bottom-0 bg-gradient-to-t from-cream via-cream to-cream/0 pt-8">
         <div className="mx-auto max-w-md px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <Link
-            href="/live"
+            href="/session"
             className="flex h-16 items-center justify-center gap-2.5 rounded-full bg-saffron text-lg font-bold text-navy shadow-[0_10px_30px_-10px_rgb(242_140_40/0.8)] active:scale-[0.98]"
           >
-            Start interpreting <ArrowRight className="size-5" />
+            Start session <ArrowRight className="size-5" />
           </Link>
         </div>
       </div>
