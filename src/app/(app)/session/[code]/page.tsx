@@ -166,7 +166,7 @@ export default function PatientSession({
       {replyPhraseId && (
         <div className="pointer-events-none absolute right-4 top-16 flex flex-col items-center gap-1.5">
           <div className="animate-rise rounded-2xl ring-2 ring-saffron/60 shadow-lift overflow-hidden">
-            <SignAvatar phraseId={replyPhraseId} size={220} />
+            <SignAvatar phraseId={replyPhraseId} size={300} />
           </div>
           <span className="rounded-full bg-saffron/90 px-2.5 py-0.5 text-[11px] font-bold text-navy backdrop-blur-sm">
             Staff reply
