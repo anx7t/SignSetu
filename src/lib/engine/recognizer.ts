@@ -77,6 +77,7 @@ class Smoother {
       1,
       CONF_MIN + ((frac - WIN_RATIO) / (1 - WIN_RATIO)) * (1 - CONF_MIN),
     )
+    this.buf = [] // reset so the next sign needs a fresh window, not leftover frames
     return { phraseId: top[0], confidence }
   }
 }
