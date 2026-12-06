@@ -166,7 +166,7 @@ export default function PatientSession({
       {replyPhraseId && (
         <div className="pointer-events-none absolute right-4 top-16 flex flex-col items-center gap-1.5">
           <div className="animate-rise rounded-2xl ring-2 ring-saffron/60 shadow-lift overflow-hidden">
-            <SignAvatar phraseId={replyPhraseId} size={130} />
+            <SignAvatar phraseId={replyPhraseId} size={220} />
           </div>
           <span className="rounded-full bg-saffron/90 px-2.5 py-0.5 text-[11px] font-bold text-navy backdrop-blur-sm">
             Staff reply
@@ -174,15 +174,6 @@ export default function PatientSession({
         </div>
       )}
 
-      {/* Patient own sign — avatar overlay center */}
-      {showAvatar && current && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="animate-rise flex flex-col items-center gap-3 rounded-3xl bg-navy-deep/80 px-8 py-6 backdrop-blur-sm">
-            <SignAvatar phraseId={current.phraseId} size={220} />
-            <p className="text-sm font-bold text-white/70">Your sign</p>
-          </div>
-        </div>
-      )}
 
       {/* Loading spinner */}
       {status === 'loading' && (
