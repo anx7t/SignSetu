@@ -28,12 +28,12 @@ type Frame = number[][]
 const animations = animationsData as unknown as Record<string, Frame[]>
 const FPS = 12
 
-// Skin palette (warm Indian medium tone)
-const SKIN_MID  = '#C8784A'
-const SKIN_HI   = '#E5A878'
-const SKIN_LO   = '#8C4E22'
-const NAIL      = 'rgba(255,235,215,0.65)'
-const BG_COLOR  = '#F5EDE3'
+// Hand palette — teal, matches app brand
+const SKIN_MID  = '#0D9488'
+const SKIN_HI   = '#5EEAD4'
+const SKIN_LO   = '#0F766E'
+const NAIL      = 'rgba(220,255,250,0.7)'
+const BG_COLOR  = '#F0FDFB'
 
 function capsule(
   ctx: CanvasRenderingContext2D,
@@ -66,10 +66,21 @@ function drawHand(
 ) {
   if (landmarks.every(([x, y]) => x === 0 && y === 0)) return
 
-  const pad = 20
+  const pad = 16
+  // Auto-scale: find bounding box so hand fills canvas regardless of raw coord range
+  const visible = landmarks.filter(([x, y]) => x !== 0 || y !== 0)
+  const minX = Math.min(...visible.map(([x]) => x))
+  const maxX = Math.max(...visible.map(([x]) => x))
+  const minY = Math.min(...visible.map(([, y]) => y))
+  const maxY = Math.max(...visible.map(([, y]) => y))
+  const rangeX = maxX - minX || 1
+  const rangeY = maxY - minY || 1
+  const scale  = Math.min((W - pad * 2) / rangeX, (H - pad * 2) / rangeY) * 0.92
+  const offX   = (W - rangeX * scale) / 2
+  const offY   = (H - rangeY * scale) / 2
   const pts = landmarks.map(([x, y]): [number, number] => [
-    pad + x * (W - pad * 2),
-    pad + y * (H - pad * 2),
+    offX + (x - minX) * scale,
+    offY + (y - minY) * scale,
   ])
 
   // ── Palm fill ────────────────────────────────────────────────────
