@@ -41,13 +41,13 @@ export default function Setup() {
 
         <div role="radiogroup" aria-label="Setting" className="mt-4 grid grid-cols-3 gap-3">
           {settings.map(({ id, Icon, title, ready }) => {
-            const on = setting === id && !peek
+            const on = setting === id
             return (
               <button
                 key={id} role="radio" aria-checked={on}
                 onClick={() => { if (ready) { setPeek(null); update({ setting: id }) } else setPeek(id) }}
                 className={`relative flex h-24 flex-col items-center justify-center gap-1.5 rounded-3xl border-2 transition active:scale-[0.97] ${
-                  on ? 'border-navy bg-navy text-cream shadow-soft'
+                  on ? `border-navy bg-navy text-cream shadow-soft ${peek ? 'opacity-70' : ''}`
                     : ready ? 'border-transparent bg-white text-navy'
                     : `border-dashed ${peek === id ? 'border-navy/50 bg-white' : 'border-navy/20 bg-white/50'} text-navy/70`}`}
               >
