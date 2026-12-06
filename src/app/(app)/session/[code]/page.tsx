@@ -6,6 +6,7 @@ import { useSession } from '@/lib/session'
 import { getRoomChannel } from '@/lib/room'
 import { phraseIcon, urgent } from '@/lib/phraseMeta'
 import { StateScreen } from '@/components/app/StateScreen'
+import { SignAvatar } from '@/components/app/SignAvatar'
 import { useWakeLock } from '@/lib/useWakeLock'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
@@ -28,6 +29,8 @@ export default function PatientSession({
   const [status, setStatus] = useState<Status>('loading')
   const [current, setCurrent] = useState<SignResult | null>(null)
   const [staffReply, setStaffReply] = useState<string | null>(null)
+  const [showAvatar, setShowAvatar] = useState(false)
+  const avatarTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [attempt, setAttempt] = useState(0)
 
   // Supabase channel — receive staff replies
@@ -64,6 +67,9 @@ export default function PatientSession({
       last.id = r.phraseId
       last.t = now
       setCurrent(r)
+      setShowAvatar(true)
+      if (avatarTimer.current) clearTimeout(avatarTimer.current)
+      avatarTimer.current = setTimeout(() => setShowAvatar(false), 3500)
       channelRef.current?.send({
         type: 'broadcast',
         event: 'sign',
@@ -147,6 +153,16 @@ export default function PatientSession({
           </span>
         </div>
       </div>
+
+      {/* Computerised sign avatar overlay */}
+      {showAvatar && current && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="animate-rise flex flex-col items-center gap-3 rounded-3xl bg-navy-deep/80 px-8 py-6 backdrop-blur-sm">
+            <SignAvatar phraseId={current.phraseId} size={220} />
+            <p className="text-sm font-bold text-white/70">Your sign</p>
+          </div>
+        </div>
+      )}
 
       {/* Loading spinner */}
       {status === 'loading' && (
