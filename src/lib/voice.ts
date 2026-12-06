@@ -3,6 +3,15 @@
 // if a cloud voice fails (no internet). Ankit: call speakNatural() from the real engine's speak().
 import { useEffect, useState } from 'react'
 import type { Lang } from '@/lib/engine'
+import phrasesData from '@/data/phrases.json'
+
+// Real recorded/neural voice clips live at /voice/<lang>/<phrase-id>.mp3. If a clip is missing
+// (or the text isn't a known phrase) we fall back to the browser's built-in voice below.
+const clipFor = (text: string, lang: Lang) => {
+  const p = (phrasesData as { id: string; text: Record<Lang, string> }[]).find((x) => x.text[lang] === text)
+  return p ? `/voice/${lang}/${p.id}.mp3` : null
+}
+let current: HTMLAudioElement | null = null
 
 const LOCALE: Record<Lang, string> = { en: 'en-IN', hi: 'hi-IN', bn: 'bn-IN' }
 const RATE = 0.92 // slightly slower than default: clearer for staff in a busy OPD
@@ -45,8 +54,21 @@ function best(lang: Lang, offlineOnly = false) {
 export const hasVoice = (lang: Lang) => Boolean(best(lang))
 
 export function speakNatural(text: string, lang: Lang) {
+  if (!text) return
+  current?.pause()
+  const url = typeof Audio !== 'undefined' ? clipFor(text, lang) : null
+  if (url) {
+    const a = new Audio(url)
+    current = a
+    a.play().catch(() => speakBrowser(text, lang))
+    return
+  }
+  speakBrowser(text, lang)
+}
+
+function speakBrowser(text: string, lang: Lang) {
   const s = synth()
-  if (!s || !text) return
+  if (!s) return
   const say = (voice?: SpeechSynthesisVoice) => {
     const u = new SpeechSynthesisUtterance(text)
     u.lang = voice?.lang ?? LOCALE[lang]
