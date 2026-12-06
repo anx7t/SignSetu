@@ -1,4 +1,4 @@
-import { Nav, Hero, Steps, OpdStory, Benefits, Languages, Cta, Footer } from '@/components/landing/Sections'
+import { Nav, Hero, Steps, OpdStory, Benefits, Languages, TryIt, Roadmap, Cta, Footer } from '@/components/landing/Sections'
 
 export default function Landing() {
   return (
@@ -10,6 +10,8 @@ export default function Landing() {
         <OpdStory />
         <Benefits />
         <Languages />
+        <TryIt />
+        <Roadmap />
         <Cta />
       </main>
       <Footer />

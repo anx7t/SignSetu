@@ -18,3 +18,12 @@ export const phraseIcon = (id: string): LucideIcon => icons[id] ?? MessageSquare
 export const urgent = (id: string) =>
   ['need_help', 'need_doctor', 'pain_here'].includes(id)
 export const settingLabel = { opd: 'Hospital OPD', bank: 'Bank branch', govt: 'Govt office' } as const
+
+// UI-only grouping for the phrase library. Ids not listed fall into the group for their role.
+export const phraseGroups: { id: string; label: string; ids: string[] }[] = [
+  { id: 'symptoms', label: 'Symptoms', ids: ['fever', 'pain_here', 'headache', 'feel_dizzy'] },
+  { id: 'requests', label: 'Requests', ids: ['need_doctor', 'need_water', 'need_medicine', 'need_help', 'appointment'] },
+  { id: 'talk', label: 'Conversation', ids: ['please_repeat', 'write_it_down', 'thank_you', 'yes', 'no', 'where_counter'] },
+]
+export const groupLabelFor = (p: { id: string; role: string }) =>
+  p.role === 'staff' ? 'Staff replies' : (phraseGroups.find((g) => g.ids.includes(p.id))?.label ?? 'Other')

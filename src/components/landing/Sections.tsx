@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import {
   Play, ArrowRight, ArrowUpRight, Smartphone, Hand, Mic, WifiOff, ShieldCheck, IndianRupee, ArrowLeftRight,
-  Hospital, Landmark, Building2, Check, X,
+  Hospital, Landmark, Building2, Check, X, Rocket, Volume2,
 } from 'lucide-react'
 import { Logo, Tricolour } from '@/components/brand/Logo'
 import { PhoneDemo } from './PhoneDemo'
+import { Reveal, CountUp } from './Reveal'
+import { LiveTry } from './LiveTry'
 
 const wrap = 'mx-auto max-w-6xl px-5 sm:px-8'
 const eyebrow = 'text-xs font-bold uppercase tracking-[0.16em]'
@@ -17,7 +19,7 @@ export function Nav() {
       <nav className={`${wrap} flex h-16 items-center justify-between`}>
         <Link href="/" aria-label="SignSetu home"><Logo /></Link>
         <div className="hidden items-center gap-1 text-sm font-semibold text-muted md:flex">
-          {[['#how', 'How it works'], ['#opd', 'At the OPD'], ['#languages', 'Languages']].map(([href, label]) => (
+          {[['#how', 'How it works'], ['#opd', 'At the OPD'], ['#try', 'Hear it'], ['#roadmap', 'Roadmap']].map(([href, label]) => (
             <a key={href} href={href} className="rounded-full px-4 py-2 transition hover:bg-navy/5 hover:text-navy">{label}</a>
           ))}
         </div>
@@ -48,7 +50,7 @@ export function Hero() {
           <h1 className="mt-6 text-[2.6rem] font-extrabold leading-[1.04] tracking-[-0.035em] text-navy sm:text-6xl md:text-5xl lg:text-[4.1rem]">
             Every sign heard.
             <br />
-            Every word <span className="relative whitespace-nowrap text-teal">seen.<Underline /></span>
+            Every word <span className="relative whitespace-nowrap text-gradient">seen.<Underline /></span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
             SignSetu turns any phone on a hospital, bank or government counter into a live two-way interpreter
@@ -68,7 +70,15 @@ export function Hero() {
             ))}
           </ul>
         </div>
-        <PhoneDemo />
+        <div className="relative">
+          <PhoneDemo />
+          <div aria-hidden className="glass animate-float absolute -left-6 top-16 hidden items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-navy shadow-soft lg:flex">
+            <span className="grid size-7 place-items-center rounded-lg bg-leaf/10"><WifiOff className="size-4 text-leaf" /></span> Signs read offline
+          </div>
+          <div aria-hidden style={{ animationDelay: '-3s' }} className="glass animate-float absolute -right-10 -bottom-3 hidden items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-navy shadow-soft lg:flex">
+            <span className="grid size-7 place-items-center rounded-lg bg-saffron/20"><Volume2 className="size-4 text-[#B8600F]" /></span> Natural Indian voice
+          </div>
+        </div>
       </div>
       <Stats />
     </section>
@@ -95,7 +105,7 @@ export function Stats() {
         {stats.map((s) => (
           <div key={s.label} className="bg-white p-5 sm:p-7">
             <dt className="sr-only">{s.label}</dt>
-            <dd className="text-3xl font-extrabold tracking-[-0.03em] text-navy sm:text-4xl">{s.value}</dd>
+            <dd className="text-3xl font-extrabold tracking-[-0.03em] text-navy sm:text-4xl"><CountUp value={s.value} /></dd>
             <dd className="mt-2 text-sm font-semibold leading-snug text-ink sm:text-base">{s.label}</dd>
             <dd className="mt-1 text-sm text-muted">{s.note}</dd>
           </div>
@@ -127,19 +137,19 @@ export function Steps() {
   return (
     <section id="how" aria-labelledby="how-title" className="scroll-mt-20 border-y border-navy/[0.06] bg-white py-20 sm:py-28">
       <div className={wrap}>
-        <SectionHead id="how-title" kicker="How it works" title="One phone. Both directions. Three steps."
-          sub="No app store, no special hardware, no training. Open the link, set it up once, and the counter is ready." />
+        <Reveal><SectionHead id="how-title" kicker="How it works" title="One phone. Both directions. Three steps."
+          sub="No app store, no special hardware, no training. Open the link, set it up once, and the counter is ready." /></Reveal>
         <ol className="relative mt-14 grid gap-5 md:grid-cols-3">
           <span aria-hidden className="absolute left-[16%] right-[16%] top-[3.25rem] hidden border-t-2 border-dashed border-navy/10 md:block" />
           {steps.map(({ Icon, title, body }, i) => (
-            <li key={title} className="relative rounded-[1.75rem] border border-navy/[0.08] bg-cream/60 p-7 transition hover:-translate-y-1 hover:bg-white hover:shadow-soft">
+            <li key={title} className="relative"><Reveal delay={i * 120} className="h-full"><div className="h-full rounded-[1.75rem] border border-navy/[0.08] bg-cream/60 p-7 transition hover:-translate-y-1 hover:bg-white hover:shadow-soft">
               <div className="flex items-center justify-between">
                 <span className="grid size-14 place-items-center rounded-2xl bg-navy text-cream shadow-soft"><Icon className="size-7" /></span>
                 <span className="font-mono text-sm font-bold text-navy/30">0{i + 1}</span>
               </div>
               <h3 className="mt-6 text-xl font-bold text-navy">{title}</h3>
               <p className="mt-2 leading-relaxed text-muted">{body}</p>
-            </li>
+            </div></Reveal></li>
           ))}
         </ol>
       </div>
@@ -201,12 +211,12 @@ export function OpdStory() {
                 const p = c.who === 'Patient'
                 return (
                   <li key={i} className={`flex ${p ? '' : 'justify-end'}`}>
-                    <div className={`max-w-[82%] rounded-3xl px-5 py-3.5 ${p ? 'rounded-bl-md bg-teal/10' : 'rounded-br-md bg-saffron/15'}`}>
+                    <Reveal delay={i * 220} className="max-w-[82%]"><div className={`rounded-3xl px-5 py-3.5 ${p ? 'rounded-bl-md bg-teal/10' : 'rounded-br-md bg-saffron/15'}`}>
                       <p className={`text-[11px] font-bold uppercase tracking-wider ${p ? 'text-teal' : 'text-[#B8600F]'}`}>
                         {c.who} {c.via} {p ? '→ voice' : '→ sign'}
                       </p>
                       <p className="mt-1 text-lg font-semibold text-navy">{c.text}</p>
-                    </div>
+                    </div></Reveal>
                   </li>
                 )
               })}
@@ -232,12 +242,12 @@ export function Benefits() {
       <div className={`${wrap} relative`}>
         <SectionHead kicker="Why it works on the ground" kickerClass="text-saffron" title="Made for real Indian counters." light />
         <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {benefits.map(({ Icon, title, body }) => (
-            <div key={title} className="rounded-[1.5rem] border border-cream/10 bg-cream/[0.04] p-7 transition hover:border-cream/20 hover:bg-cream/[0.07]">
+          {benefits.map(({ Icon, title, body }, i) => (
+            <Reveal key={title} delay={i * 100}><div className="h-full rounded-[1.5rem] border border-cream/10 bg-cream/[0.04] p-7 transition hover:border-cream/20 hover:bg-cream/[0.07]">
               <span className="grid size-12 place-items-center rounded-xl bg-teal/15"><Icon className="size-6 text-teal" strokeWidth={2} /></span>
               <h3 className="mt-5 text-lg font-bold">{title}</h3>
               <p className="mt-2 leading-relaxed text-cream/70">{body}</p>
-            </div>
+            </div></Reveal>
           ))}
         </div>
         <div className="mt-10 flex flex-wrap items-center gap-3">
@@ -271,8 +281,8 @@ export function Languages() {
         <SectionHead kicker="Languages" title="One sign language. The staff's own language."
           sub="Citizens sign in ISL. Staff hear and speak in English, Hindi or Bengali." />
         <div className="mt-12 grid gap-5 md:grid-cols-3">
-          {langs.map((l) => (
-            <div key={l.code} className="flex flex-col rounded-[1.75rem] border border-navy/[0.06] bg-white p-7 shadow-soft transition hover:-translate-y-1 hover:shadow-lift">
+          {langs.map((l, i) => (
+            <Reveal key={l.code} delay={i * 120}><div className="flex h-full flex-col rounded-[1.75rem] border border-navy/[0.06] bg-white p-7 shadow-soft transition hover:-translate-y-1 hover:shadow-lift">
               <div className="flex items-center justify-between">
                 <span className="grid size-11 place-items-center rounded-xl bg-navy text-base font-bold text-cream">{l.code}</span>
                 <span className="text-sm font-semibold text-muted">{l.name}</span>
@@ -283,9 +293,53 @@ export function Languages() {
                 <p className="text-xs font-bold uppercase tracking-wider text-[#B8600F]">Staff says, patient sees</p>
                 <p className="mt-1 text-lg text-ink">{l.line}</p>
               </div>
-            </div>
+            </div></Reveal>
           ))}
         </div>
+      </div>
+    </section>
+  )
+}
+
+export function TryIt() {
+  return (
+    <section id="try" className="scroll-mt-20 border-y border-navy/[0.06] bg-white py-20 sm:py-28">
+      <div className={wrap}>
+        <Reveal>
+          <SectionHead kicker="Hear it yourself" title="Tap a sign. Hear what the counter hears."
+            sub="This is the same voice the staff hear when a citizen signs. Switch language to hear it in Hindi or Bengali." />
+        </Reveal>
+        <Reveal delay={120} className="mt-12"><LiveTry /></Reveal>
+      </div>
+    </section>
+  )
+}
+
+const roadmap = [
+  { Icon: Hospital, tag: 'Now', title: 'Hospital OPD pilot', body: '20 sentences for registration: 15 patient signs and 5 staff replies in 3 languages.', on: true },
+  { Icon: Landmark, tag: 'Next', title: 'Bank branches', body: 'Account opening, cash deposit and KYC phrases for the counter.', on: false },
+  { Icon: Building2, tag: 'Next', title: 'Government offices', body: 'Forms, tokens and certificates at the service window.', on: false },
+  { Icon: Rocket, tag: 'Later', title: 'Open phrase packs', body: 'Deaf community and NGOs add new signs, so coverage grows beyond the first 20.', on: false },
+]
+
+export function Roadmap() {
+  return (
+    <section id="roadmap" className="scroll-mt-20 py-20 sm:py-28">
+      <div className={wrap}>
+        <Reveal><SectionHead kicker="Roadmap" title="Starts at the OPD. Built to spread." sub="One counter at a time, with each setting adding its own phrase pack." /></Reveal>
+        <ol className="relative mt-14 grid gap-5 md:grid-cols-4">
+          <span aria-hidden className="absolute left-[12%] right-[12%] top-7 hidden border-t-2 border-dashed border-navy/15 md:block" />
+          {roadmap.map(({ Icon, tag, title, body, on }, i) => (
+            <li key={title} className="relative"><Reveal delay={i * 110} className="h-full">
+              <div className="relative h-full">
+                <span className={`relative z-10 grid size-14 place-items-center rounded-2xl shadow-soft ${on ? 'bg-saffron text-navy' : 'bg-white text-navy ring-1 ring-navy/10'}`}><Icon className="size-6" /></span>
+                <span className={`mt-5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${on ? 'bg-saffron/20 text-[#B8600F]' : 'bg-navy/[0.06] text-muted'}`}>{tag}</span>
+                <h3 className="mt-2 text-lg font-bold text-navy">{title}</h3>
+                <p className="mt-1.5 leading-relaxed text-muted">{body}</p>
+              </div>
+            </Reveal></li>
+          ))}
+        </ol>
       </div>
     </section>
   )
