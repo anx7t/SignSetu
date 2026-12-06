@@ -27,11 +27,11 @@ type Frame = number[][]
 const animations = animationsData as unknown as Record<string, Frame[]>
 const FPS = 12
 
-const C_MID = '#0D9488'
-const C_HI  = '#5EEAD4'
-const C_LOW = '#0F766E'
-const C_NAI = 'rgba(200,255,245,0.75)'
-const C_BG  = '#F0FDFB'
+const C_MID = '#B8683A'   // mid warm brown (photo 3 dominant tone)
+const C_HI  = '#D4956A'   // highlight — lighter inner-palm
+const C_LOW = '#7A3B1E'   // shadow — knuckle crease depth
+const C_NAI = 'rgba(240,210,185,0.72)'
+const C_BG  = '#F9F4F0'   // warm white background
 
 // Compute a single transform for all landmarks in the frame (both hands)
 function makeTransform(frame: Frame, W: number, H: number) {
