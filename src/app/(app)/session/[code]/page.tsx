@@ -29,8 +29,10 @@ export default function PatientSession({
   const [status, setStatus] = useState<Status>('loading')
   const [current, setCurrent] = useState<SignResult | null>(null)
   const [staffReply, setStaffReply] = useState<string | null>(null)
+  const [replyPhraseId, setReplyPhraseId] = useState<string | null>(null)
   const [showAvatar, setShowAvatar] = useState(false)
   const avatarTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const replyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [attempt, setAttempt] = useState(0)
 
   // Supabase channel — receive staff replies
@@ -41,6 +43,12 @@ export default function PatientSession({
       .on('broadcast', { event: 'reply' }, ({ payload }) => {
         setStaffReply(payload.text as string)
         speak(payload.text as string, lang)
+        // If staff sent a preset phrase, show its sign avatar in the corner
+        if (payload.phraseId) {
+          setReplyPhraseId(payload.phraseId as string)
+          if (replyTimer.current) clearTimeout(replyTimer.current)
+          replyTimer.current = setTimeout(() => setReplyPhraseId(null), 5000)
+        }
       })
       .subscribe()
     return () => { ch.unsubscribe() }
@@ -154,7 +162,19 @@ export default function PatientSession({
         </div>
       </div>
 
-      {/* Computerised sign avatar overlay */}
+      {/* Staff reply — sign avatar in top-right corner */}
+      {replyPhraseId && (
+        <div className="pointer-events-none absolute right-4 top-16 flex flex-col items-center gap-1.5">
+          <div className="animate-rise rounded-2xl ring-2 ring-saffron/60 shadow-lift overflow-hidden">
+            <SignAvatar phraseId={replyPhraseId} size={130} />
+          </div>
+          <span className="rounded-full bg-saffron/90 px-2.5 py-0.5 text-[11px] font-bold text-navy backdrop-blur-sm">
+            Staff reply
+          </span>
+        </div>
+      )}
+
+      {/* Patient own sign — avatar overlay center */}
       {showAvatar && current && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="animate-rise flex flex-col items-center gap-3 rounded-3xl bg-navy-deep/80 px-8 py-6 backdrop-blur-sm">
