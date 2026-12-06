@@ -1,7 +1,6 @@
 'use client'
 import { use, useEffect, useRef, useState } from 'react'
-import { Send, Volume2 } from 'lucide-react'
-import QRCode from 'react-qr-code'
+import { Send, Volume2, Copy, Check } from 'lucide-react'
 import { speak } from '@/lib/engine'
 import { useSession } from '@/lib/session'
 import { getRoomChannel } from '@/lib/room'
@@ -27,6 +26,7 @@ export default function StaffSession({
   const [signs, setSigns] = useState<IncomingSign[]>([])
   const [reply, setReply] = useState('')
   const [origin, setOrigin] = useState('')
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => { setOrigin(window.location.origin) }, [])
 
@@ -65,6 +65,13 @@ export default function StaffSession({
     setReply('')
   }
 
+  function copyLink() {
+    if (!patientUrl) return
+    navigator.clipboard.writeText(patientUrl)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
   const latest = signs[0]
   const patientUrl = origin ? `${origin}/session/${code}` : ''
 
@@ -83,32 +90,36 @@ export default function StaffSession({
             connected ? 'bg-leaf/15 text-leaf' : 'bg-sand text-muted'
           }`}
         >
-          <span
-            className={`size-2 rounded-full ${
-              connected ? 'bg-leaf animate-pulse' : 'bg-muted'
-            }`}
-          />
+          <span className={`size-2 rounded-full ${connected ? 'bg-leaf animate-pulse' : 'bg-muted'}`} />
           {connected ? 'Live' : 'Connecting…'}
         </span>
       </header>
 
-      {/* QR — patient scans this */}
+      {/* Patient link — share this URL with patient laptop */}
       {patientUrl && (
-        <div className="mx-5 rounded-2xl bg-white p-5 shadow-soft">
-          <p className="mb-3 text-sm font-semibold text-muted">
-            Ask patient to scan — opens their signing screen
+        <div className="mx-5 rounded-2xl bg-white px-5 py-4 shadow-soft">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+            Patient opens this on their laptop
           </p>
-          <div className="flex items-center gap-5">
-            <div className="shrink-0 rounded-xl bg-white p-1">
-              <QRCode value={patientUrl} size={96} />
-            </div>
-            <p className="break-all text-xs text-muted">{patientUrl}</p>
+          <div className="flex items-center gap-3">
+            <p className="flex-1 truncate font-mono text-sm font-semibold text-navy">
+              {patientUrl}
+            </p>
+            <button
+              onClick={copyLink}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                copied ? 'bg-leaf/15 text-leaf' : 'bg-navy/8 text-navy active:bg-navy/15'
+              }`}
+            >
+              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+              {copied ? 'Copied' : 'Copy'}
+            </button>
           </div>
         </div>
       )}
 
       {/* Latest sign — prominent */}
-      <div className="mx-5 mt-4 flex min-h-[120px] items-center rounded-2xl bg-navy px-5 py-6 shadow-lift">
+      <div className="mx-5 mt-4 flex min-h-[140px] items-center rounded-2xl bg-navy px-5 py-6 shadow-lift">
         {latest ? (
           <div className="animate-rise w-full">
             <p className="text-xs font-bold uppercase tracking-wider text-white/50">
