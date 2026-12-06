@@ -1,5 +1,5 @@
 // SignSetu service worker — bump CACHE_VER on each deploy to bust stale assets
-const CACHE_VER = 'v2'
+const CACHE_VER = 'v3'
 const STATIC_CACHE = `signsetu-static-${CACHE_VER}`
 const MP_CACHE = `signsetu-mediapipe-${CACHE_VER}`
 const CLIPS_CACHE = `signsetu-clips-${CACHE_VER}`

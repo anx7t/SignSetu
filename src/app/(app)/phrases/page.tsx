@@ -1,10 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ChevronRight, Volume2, X } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Search, Volume2, X } from 'lucide-react'
 import { phrases, speak, type Phrase, type PhraseRole } from '@/lib/engine'
 import { useSession } from '@/lib/session'
-import { phraseIcon, urgent } from '@/lib/phraseMeta'
+import { phraseIcon, urgent, groupLabelFor } from '@/lib/phraseMeta'
 import { SignCard } from '@/components/app/SignCard'
 
 const filters: { id: 'all' | PhraseRole; label: string }[] = [
@@ -16,7 +16,18 @@ export default function Phrases() {
   const [{ lang }] = useSession()
   const [filter, setFilter] = useState<'all' | PhraseRole>('all')
   const [open, setOpen] = useState<Phrase | null>(null)
-  const list = phrases.filter((p) => filter === 'all' || p.role === filter)
+  const [q, setQ] = useState('')
+  const needle = q.trim().toLowerCase()
+  const list = phrases.filter((p) => (filter === 'all' || p.role === filter)
+    && (!needle || p.text[lang].toLowerCase().includes(needle) || p.text.en.toLowerCase().includes(needle)))
+  // Group into labelled sections (in dataset order) unless the user is searching.
+  const sections = needle ? [{ label: '', items: list }] : list.reduce<{ label: string; items: Phrase[] }[]>((acc, p) => {
+    const label = groupLabelFor(p)
+    const g = acc.find((x) => x.label === label)
+    if (g) g.items.push(p)
+    else acc.push({ label, items: [p] })
+    return acc
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -48,26 +59,44 @@ export default function Phrases() {
           ))}
         </div>
 
-        <ul className="mt-5 space-y-2.5">
-          {list.map((p) => {
-            const Icon = phraseIcon(p.id)
-            const red = urgent(p.id)
-            return (
-              <li key={p.id}>
-                <button onClick={() => setOpen(p)} className="flex w-full items-center gap-4 rounded-3xl bg-white p-3 pr-4 text-left shadow-soft active:scale-[0.99]">
-                  <span className={`grid size-14 shrink-0 place-items-center rounded-2xl ${red ? 'bg-[#C2410C] text-white' : p.role === 'staff' ? 'bg-saffron/15 text-[#B8600F]' : 'bg-teal/10 text-teal'}`}>
-                    <Icon className="size-7" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[17px] font-bold leading-snug text-navy">{p.text[lang]}</span>
-                    {lang !== 'en' && <span className="block truncate text-sm text-muted">{p.text.en}</span>}
-                  </span>
-                  <ChevronRight className="size-5 shrink-0 text-navy/30" />
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <label className="relative mt-4 block">
+          <span className="sr-only">Search phrases</span>
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-navy/40" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Search phrases"
+            className="h-12 w-full rounded-full border border-navy/10 bg-white pl-11 pr-4 text-[16px] text-navy shadow-soft outline-none placeholder:text-muted focus:border-teal" />
+        </label>
+
+        {list.length === 0 && <p className="mt-8 text-center text-muted">No phrase matches “{q}”.</p>}
+
+        {sections.map((sec) => (
+          <section key={sec.label || 'results'} className="mt-6">
+            {sec.label && <h2 className="mb-2.5 text-xs font-bold uppercase tracking-[0.16em] text-muted">{sec.label}</h2>}
+            <ul className="space-y-2.5">
+              {sec.items.map((p) => {
+                const Icon = phraseIcon(p.id)
+                const red = urgent(p.id)
+                return (
+                  <li key={p.id} className="flex items-center gap-2 rounded-3xl bg-white p-3 pr-2 shadow-soft">
+                    <button onClick={() => setOpen(p)} className="flex min-w-0 flex-1 items-center gap-4 text-left active:scale-[0.99]">
+                      <span className={`grid size-14 shrink-0 place-items-center rounded-2xl ${red ? 'bg-[#C2410C] text-white' : p.role === 'staff' ? 'bg-saffron/15 text-[#B8600F]' : 'bg-teal/10 text-teal'}`}>
+                        <Icon className="size-7" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[17px] font-bold leading-snug text-navy">{p.text[lang]}</span>
+                        {lang !== 'en' && <span className="block truncate text-sm text-muted">{p.text.en}</span>}
+                      </span>
+                      <ChevronRight className="size-5 shrink-0 text-navy/30" />
+                    </button>
+                    <button onClick={() => speak(p.text[lang], lang)} aria-label={`Hear: ${p.text[lang]}`}
+                      className="grid size-12 shrink-0 place-items-center rounded-full bg-navy/[0.06] text-navy transition active:scale-95">
+                      <Volume2 className="size-5" />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
       </main>
 
       {open && (

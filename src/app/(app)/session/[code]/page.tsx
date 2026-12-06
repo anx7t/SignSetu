@@ -30,7 +30,7 @@ export default function PatientSession({
   const [current, setCurrent] = useState<SignResult | null>(null)
   const [staffReply, setStaffReply] = useState<string | null>(null)
   const [replyPhraseId, setReplyPhraseId] = useState<string | null>(null)
-  const [showAvatar, setShowAvatar] = useState(false)
+  const [, setShowAvatar] = useState(false)
   const avatarTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const replyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [attempt, setAttempt] = useState(0)

@@ -5,7 +5,6 @@ import { speak } from '@/lib/engine'
 import { useSession } from '@/lib/session'
 import { getRoomChannel } from '@/lib/room'
 import type { RealtimeChannel } from '@supabase/supabase-js'
-import type { Lang } from '@/lib/engine'
 import phrasesData from '@/data/phrases.json'
 
 type IncomingSign = { phraseId: string; text: string; confidence: number; ts: number }

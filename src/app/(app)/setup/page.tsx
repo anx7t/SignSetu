@@ -1,4 +1,5 @@
 'use client'
+import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Hospital, Landmark, Building2, Volume2, TriangleAlert, PlayCircle } from 'lucide-react'
 import { useHasVoice } from '@/lib/voice'
@@ -21,6 +22,7 @@ const langs: { id: Lang; glyph: string; name: string }[] = [
 export default function Setup() {
   const [{ setting, lang }, update] = useSession()
   const voiceOk = useHasVoice(lang)
+  const [peek, setPeek] = useState<Setting | null>(null) // a not-yet-ready setting the user tapped
   const sample = phrases.find((p) => p.id === 'need_doctor') ?? phrases[0]
 
   return (
@@ -42,18 +44,28 @@ export default function Setup() {
             const on = setting === id
             return (
               <button
-                key={id} role="radio" aria-checked={on} disabled={!ready} onClick={() => update({ setting: id })}
-                className={`relative flex h-24 flex-col items-center justify-center gap-1.5 rounded-3xl border-2 transition ${
-                  on ? 'border-navy bg-navy text-cream shadow-soft' : 'border-transparent bg-white text-navy'} ${ready ? 'active:scale-[0.97]' : 'opacity-50'}`}
+                key={id} role="radio" aria-checked={on}
+                onClick={() => { if (ready) { setPeek(null); update({ setting: id }) } else setPeek(id) }}
+                className={`relative flex h-24 flex-col items-center justify-center gap-1.5 rounded-3xl border-2 transition active:scale-[0.97] ${
+                  on ? `border-navy bg-navy text-cream shadow-soft ${peek ? 'opacity-70' : ''}`
+                    : ready ? 'border-transparent bg-white text-navy'
+                    : `border-dashed ${peek === id ? 'border-navy/50 bg-white' : 'border-navy/20 bg-white/50'} text-navy/70`}`}
               >
                 <Icon className="size-7" />
                 <span className="text-sm font-semibold">{title}</span>
-                {!ready && <span className="absolute right-2 top-2 rounded-full bg-sand px-1.5 py-0.5 text-[10px] font-bold text-muted">Soon</span>}
+                {!ready && <span className="absolute right-2 top-2 rounded-full bg-saffron/20 px-1.5 py-0.5 text-[10px] font-bold text-[#B8600F]">Next</span>}
               </button>
             )
           })}
         </div>
-        <p className="mt-2 text-sm text-muted">{settings.find((s) => s.id === setting)?.sub}. Bank and government counters come after the OPD pilot.</p>
+        {peek ? (
+          <p className="animate-rise mt-2 rounded-2xl bg-saffron/15 p-3 text-sm text-ink">
+            <strong className="text-navy">{settings.find((s) => s.id === peek)?.title} counters are next.</strong>{' '}
+            {settings.find((s) => s.id === peek)?.sub}. The hospital OPD pilot is ready to use today.
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-muted">{settings.find((s) => s.id === setting)?.sub}. Bank and government counters come after the OPD pilot.</p>
+        )}
 
         <h2 className="mt-7 text-xl font-extrabold tracking-tight text-navy">Staff language</h2>
         <p className="mt-1 text-muted">What the staff hear and speak.</p>
