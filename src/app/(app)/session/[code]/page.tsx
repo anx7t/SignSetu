@@ -165,10 +165,10 @@ export default function PatientSession({
       {/* Staff reply — sign avatar in bottom-right corner */}
       {replyPhraseId && (
         <div className="pointer-events-none absolute bottom-52 right-3 flex flex-col items-center gap-1.5">
-          <div className="animate-rise rounded-2xl ring-2 ring-saffron/60 shadow-lift overflow-hidden">
-            <SignAvatar phraseId={replyPhraseId} size={340} />
+          <div className="animate-rise rounded-2xl ring-2 ring-cyan-400/50 overflow-hidden shadow-[0_0_30px_rgba(0,200,240,0.35)]">
+            <SignAvatar phraseId={replyPhraseId} size={400} />
           </div>
-          <span className="rounded-full bg-saffron/90 px-2.5 py-0.5 text-[11px] font-bold text-navy backdrop-blur-sm">
+          <span className="rounded-full bg-cyan-400/20 border border-cyan-400/50 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 backdrop-blur-sm">
             Staff reply
           </span>
         </div>

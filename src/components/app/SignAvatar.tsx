@@ -12,30 +12,30 @@ const CONNECTIONS: [number, number][] = [
 ]
 
 const BONE_W: Record<string, number> = {
-  '0-1':22,'1-2':19,'2-3':16,'3-4':13,
-  '0-5':20,'5-6':18,'6-7':14,'7-8':11,
-  '0-9':20,'9-10':18,'10-11':14,'11-12':11,
-  '0-13':18,'13-14':16,'14-15':12,'15-16':9,
-  '0-17':15,'17-18':13,'18-19':10,'19-20':8,
-  '5-9':18,'9-13':18,'13-17':16,
+  '0-1':8,'1-2':7,'2-3':6,'3-4':5,
+  '0-5':7,'5-6':6,'6-7':5,'7-8':4,
+  '0-9':7,'9-10':6,'10-11':5,'11-12':4,
+  '0-13':6,'13-14':5,'14-15':4,'15-16':3.5,
+  '0-17':5,'17-18':4,'18-19':3.5,'19-20':3,
+  '5-9':7,'9-13':7,'13-17':6,
 }
 
-const PALM_IDX = [0, 1, 5, 9, 13, 17]
 const TIPS = new Set([4, 8, 12, 16, 20])
 
 type Frame = number[][]
 const animations = animationsData as unknown as Record<string, Frame[]>
 const FPS = 12
 
-// Flat illustration palette
-const FILL    = '#C97B4B'   // main skin fill
-const FILL_LT = '#E8A87A'   // top-highlight strip
-const FILL_DK = '#8B4A20'   // outline + shadow edge
-const NAIL_C  = '#F0D5BE'   // nail
-const BG      = '#FFFFFF'
+// Neon holographic palette
+const BG       = '#060D1A'
+const BONE_DIM = '#005F7A'
+const BONE_BR  = '#00D4FF'
+const GLOW_C   = '#00C8F0'
+const JOINT_BR = '#7FE8FF'
+const WHITE     = '#FFFFFF'
 
 function makeTransform(frame: Frame, W: number, H: number) {
-  const pad = 20
+  const pad = 32
   const visible = frame.filter(([x, y]) => x !== 0 || y !== 0)
   if (!visible.length) return null
   const minX = Math.min(...visible.map(([x]) => x))
@@ -44,7 +44,7 @@ function makeTransform(frame: Frame, W: number, H: number) {
   const maxY = Math.max(...visible.map(([, y]) => y))
   const rX = maxX - minX || 1
   const rY = maxY - minY || 1
-  const scale = Math.min((W - pad * 2) / rX, (H - pad * 2) / rY) * 0.95
+  const scale = Math.min((W - pad * 2) / rX, (H - pad * 2) / rY) * 0.9
   return {
     toC(lm: number[]): [number, number] {
       return [
@@ -55,111 +55,98 @@ function makeTransform(frame: Frame, W: number, H: number) {
   }
 }
 
-function capsule(
+function drawBone(
   ctx: CanvasRenderingContext2D,
   x1: number, y1: number,
   x2: number, y2: number,
+  w: number,
+) {
+  // Wide glow
+  ctx.save()
+  ctx.shadowColor = GLOW_C
+  ctx.shadowBlur = 18
+  ctx.strokeStyle = BONE_DIM
+  ctx.lineWidth = w * 2.4
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(x1, y1)
+  ctx.lineTo(x2, y2)
+  ctx.stroke()
+  ctx.restore()
+
+  // Bright core line
+  ctx.save()
+  ctx.shadowColor = WHITE
+  ctx.shadowBlur = 5
+  ctx.strokeStyle = BONE_BR
+  ctx.lineWidth = w * 0.75
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(x1, y1)
+  ctx.lineTo(x2, y2)
+  ctx.stroke()
+  ctx.restore()
+}
+
+function drawJoint(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number,
   r: number,
 ) {
-  const a = Math.atan2(y2 - y1, x2 - x1)
-  const L = Math.hypot(x2 - x1, y2 - y1)
+  // Outer glow ring
   ctx.save()
-  ctx.translate(x1, y1)
-  ctx.rotate(a)
+  ctx.shadowColor = GLOW_C
+  ctx.shadowBlur = 20
+  ctx.fillStyle = BONE_DIM
   ctx.beginPath()
-  ctx.moveTo(0, -r)
-  ctx.lineTo(L, -r)
-  ctx.arc(L, 0, r, -Math.PI / 2, Math.PI / 2)
-  ctx.lineTo(0, r)
-  ctx.arc(0, 0, r, Math.PI / 2, -Math.PI / 2)
-  ctx.closePath()
+  ctx.arc(x, y, r * 2.2, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+
+  // Bright fill
+  ctx.save()
+  ctx.shadowColor = GLOW_C
+  ctx.shadowBlur = 10
+  ctx.fillStyle = JOINT_BR
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+
+  // White center
+  ctx.save()
+  ctx.shadowColor = WHITE
+  ctx.shadowBlur = 8
+  ctx.fillStyle = WHITE
+  ctx.beginPath()
+  ctx.arc(x, y, r * 0.38, 0, Math.PI * 2)
+  ctx.fill()
   ctx.restore()
 }
 
 function drawHand(
   ctx: CanvasRenderingContext2D,
-  W: number, H: number,
   landmarks: number[][],
   tx: ReturnType<typeof makeTransform>,
 ) {
   if (!tx || landmarks.every(([x, y]) => x === 0 && y === 0)) return
   const pts = landmarks.map((lm) => tx.toC(lm))
 
-  // ── Palm fill ────────────────────────────────────────────────────
-  ctx.beginPath()
-  ctx.moveTo(pts[PALM_IDX[0]][0], pts[PALM_IDX[0]][1])
-  for (let i = 1; i < PALM_IDX.length; i++) ctx.lineTo(pts[PALM_IDX[i]][0], pts[PALM_IDX[i]][1])
-  ctx.closePath()
-  ctx.fillStyle = FILL
-  ctx.fill()
-  ctx.strokeStyle = FILL_DK
-  ctx.lineWidth = 1.5
-  ctx.stroke()
-
-  // ── Bone outlines first (dark) ──────────────────────────────────
-  ctx.lineCap = 'round'
   for (const [a, b] of CONNECTIONS) {
-    const r = (BONE_W[`${a}-${b}`] ?? 10) / 2
-    capsule(ctx, pts[a][0], pts[a][1], pts[b][0], pts[b][1], r + 2)
-    ctx.fillStyle = FILL_DK
-    ctx.fill()
+    if (landmarks[a][0] === 0 && landmarks[a][1] === 0) continue
+    if (landmarks[b][0] === 0 && landmarks[b][1] === 0) continue
+    const w = BONE_W[`${a}-${b}`] ?? 5
+    drawBone(ctx, pts[a][0], pts[a][1], pts[b][0], pts[b][1], w)
   }
 
-  // ── Bone fill ───────────────────────────────────────────────────
-  for (const [a, b] of CONNECTIONS) {
-    const r = (BONE_W[`${a}-${b}`] ?? 10) / 2
-    capsule(ctx, pts[a][0], pts[a][1], pts[b][0], pts[b][1], r)
-    ctx.fillStyle = FILL
-    ctx.fill()
-  }
-
-  // ── Highlight strip on each bone ────────────────────────────────
-  for (const [a, b] of CONNECTIONS) {
-    const r = (BONE_W[`${a}-${b}`] ?? 10) / 2
-    capsule(ctx, pts[a][0], pts[a][1], pts[b][0], pts[b][1], r * 0.38)
-    ctx.fillStyle = FILL_LT
-    ctx.globalAlpha = 0.65
-    ctx.fill()
-    ctx.globalAlpha = 1
-  }
-
-  // ── Joints ───────────────────────────────────────────────────────
-  for (let i = 0; i < pts.length; i++) {
+  for (let i = 0; i < 21; i++) {
+    if (landmarks[i][0] === 0 && landmarks[i][1] === 0) continue
     const [cx, cy] = pts[i]
-    const isTip = TIPS.has(i)
-    const r = isTip ? 11 : 8
-
-    // Dark outline
-    ctx.beginPath()
-    ctx.arc(cx, cy, r + 2, 0, Math.PI * 2)
-    ctx.fillStyle = FILL_DK
-    ctx.fill()
-
-    // Fill
-    ctx.beginPath()
-    ctx.arc(cx, cy, r, 0, Math.PI * 2)
-    ctx.fillStyle = FILL
-    ctx.fill()
-
-    // Highlight dot
-    ctx.beginPath()
-    ctx.arc(cx - r * 0.28, cy - r * 0.3, r * 0.38, 0, Math.PI * 2)
-    ctx.fillStyle = FILL_LT
-    ctx.globalAlpha = 0.7
-    ctx.fill()
-    ctx.globalAlpha = 1
-
-    // Nail
-    if (isTip) {
-      ctx.beginPath()
-      ctx.ellipse(cx, cy - r * 0.4, r * 0.65, r * 0.42, 0, 0, Math.PI * 2)
-      ctx.fillStyle = NAIL_C
-      ctx.fill()
-    }
+    drawJoint(ctx, cx, cy, TIPS.has(i) ? 7 : 5)
   }
 }
 
-export function SignAvatar({ phraseId, size = 340 }: { phraseId: string; size?: number }) {
+export function SignAvatar({ phraseId, size = 400 }: { phraseId: string; size?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rafRef   = useRef<number>(0)
 
@@ -178,8 +165,8 @@ export function SignAvatar({ phraseId, size = 340 }: { phraseId: string; size?: 
         const frame = frames[idx % frames.length]
         idx++
         const tx = makeTransform(frame, canvas.width, canvas.height)
-        drawHand(ctx, canvas.width, canvas.height, frame.slice(0, 21), tx)
-        drawHand(ctx, canvas.width, canvas.height, frame.slice(21, 42), tx)
+        drawHand(ctx, frame.slice(0, 21), tx)
+        drawHand(ctx, frame.slice(21, 42), tx)
       }
       rafRef.current = requestAnimationFrame(tick)
     }
@@ -193,7 +180,8 @@ export function SignAvatar({ phraseId, size = 340 }: { phraseId: string; size?: 
       ref={canvasRef}
       width={size}
       height={size}
-      className="rounded-2xl shadow-lift"
+      className="rounded-2xl"
+      style={{ background: BG }}
     />
   )
 }
