@@ -11,7 +11,16 @@ import phrasesData from '@/data/phrases.json'
 type IncomingSign = { phraseId: string; text: string; confidence: number; ts: number }
 type Phrase = { id: string; role: string; text: Record<string, string> }
 
-const STAFF_PHRASES = (phrasesData as Phrase[]).filter((p) => p.role === 'staff')
+const ALL_PHRASES = phrasesData as Phrase[]
+const STAFF_PHRASES = ALL_PHRASES.filter((p) => p.role === 'staff')
+
+// Find a phraseId whose text matches the typed reply (any language, case-insensitive)
+function matchPhrase(input: string): string | undefined {
+  const q = input.trim().toLowerCase()
+  return ALL_PHRASES.find((p) =>
+    Object.values(p.text).some((t) => t.toLowerCase().includes(q) || q.includes(t.toLowerCase()))
+  )?.id
+}
 
 export default function StaffSession({
   params,
@@ -55,7 +64,7 @@ export default function StaffSession({
   function sendReply() {
     const text = reply.trim()
     if (!text) return
-    broadcast(text)
+    broadcast(text, matchPhrase(text))
     setReply('')
   }
 
