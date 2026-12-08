@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Hand, Mic, Smartphone } from 'lucide-react'
 import { Logo, Tricolour } from '@/components/brand/Logo'
+import { SidebarQr } from '@/components/app/SidebarQr'
 
 // Shared phone-shaped shell for all app screens. On wide screens the phone column stays centred
 // and the empty sides carry brand + guidance (fixed, so they never affect the app's own layout).
@@ -32,11 +33,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </li>
           ))}
         </ul>
-        <div className="mt-8 flex items-center gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/qr.svg" alt="QR code to open SignSetu on a phone" width={96} height={96} className="size-24 rounded-2xl bg-white p-1.5 shadow-soft" />
-          <p className="max-w-[10rem] text-sm font-semibold text-navy">Scan to open this on your phone</p>
-        </div>
+        <SidebarQr />
       </aside>
       <div className="mx-auto flex min-h-[calc(100dvh-4px)] max-w-md flex-col lg:border-x lg:border-navy/[0.06] lg:bg-cream lg:shadow-[0_0_80px_-30px_rgb(27_42_107/0.25)]">{children}</div>
     </div>
